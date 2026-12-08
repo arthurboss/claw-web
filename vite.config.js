@@ -22,7 +22,7 @@ export default defineConfig({
   build: {
     outDir: resolve(import.meta.dirname, 'dist'),
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       input: resolve(import.meta.dirname, 'Build_Release/claw-web.html'),
     },
     assetsInlineLimit: 0,
