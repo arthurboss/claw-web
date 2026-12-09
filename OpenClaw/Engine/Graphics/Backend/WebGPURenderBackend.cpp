@@ -910,6 +910,9 @@ struct WebGPUBackendState {
 
 using Impl = WebGPUBackendState;
 
+// Live backend for the JS controls panel (OnJSHdrParams / GetJSHdrParam). Null while no WebGPU backend is up.
+static Impl* g_liveHdrImpl = nullptr;
+
 namespace {
 
 void OnDeviceLost(WGPUDevice const* /*device*/, WGPUDeviceLostReason reason, WGPUStringView message,
@@ -946,6 +949,7 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
     s.ResetDefaultViewport();
     s.errorCount = 0;
     s.deviceLost = false;
+    g_liveHdrImpl = &s;
 
     // HDR overrides from the page URL. A missing or non-numeric value keeps the current setting.
     // ?hdr=0 turns the boost off; any other number turns it on.
@@ -1084,6 +1088,7 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
 
 void WebGPURenderBackend::Shutdown() {
     Impl& s = *m_impl;
+    if (g_liveHdrImpl == &s) g_liveHdrImpl = nullptr;
     s.ops.clear();
     s.verts.clear();
     s.textures.clear();
@@ -1346,3 +1351,32 @@ void WebGPURenderBackend::CircleOutline(int cx, int cy, int radius, RBColor c) {
 }
 
 int WebGPURenderBackend::ErrorCount() const { return m_impl->errorCount; }
+
+// JS controls panel hooks (hdr-controls.js). Both are no-ops without a live WebGPU backend.
+extern "C" {
+
+EMSCRIPTEN_KEEPALIVE void OnJSHdrParams(float strength, float threshold, float saturation, int enabled, float bloom) {
+    Impl* s = g_liveHdrImpl;
+    if (!s) return;
+    s->hdrStrength = std::max(0.0f, strength);
+    s->hdrThreshold = std::clamp(threshold, 0.0f, 0.999f);
+    s->hdrSaturation = std::max(0.0f, saturation);
+    s->hdrEnabled = enabled != 0;
+    s->bloomIntensity = std::max(0.0f, bloom);
+}
+
+// 0 strength, 1 threshold, 2 saturation, 3 enabled, 4 bloom intensity. NaN when WebGPU is not active.
+EMSCRIPTEN_KEEPALIVE double GetJSHdrParam(int index) {
+    const Impl* s = g_liveHdrImpl;
+    if (!s) return std::nan("");
+    switch (index) {
+        case 0: return s->hdrStrength;
+        case 1: return s->hdrThreshold;
+        case 2: return s->hdrSaturation;
+        case 3: return s->hdrEnabled ? 1.0 : 0.0;
+        case 4: return s->bloomIntensity;
+        default: return std::nan("");
+    }
+}
+
+}  // extern "C"

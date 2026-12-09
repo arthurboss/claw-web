@@ -1675,6 +1675,12 @@
          parse), so external + defer is fine. The localStorage-isolation shim
          stays INLINE in <head> because it must patch Storage.prototype before
          any other script (incl. the save glue baked into openclaw.js) runs. -->
+    <script>
+      // Opt-in live HDR controls for the WebGPU backend (?hdrui).
+      if (new URLSearchParams(location.search).has('hdrui')) {
+        addEventListener('load', function () { import('./hdr-controls-init.js'); });
+      }
+    </script>
     <script src="sw-register.js" defer></script>
     <script src="env-marker.js" defer></script>
   </body>
