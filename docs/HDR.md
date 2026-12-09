@@ -134,7 +134,7 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 | `?renderer=sdl` | WebGPU | Uses the SDL/WebGL2 renderer. Also `?renderer=webgl`. |
 | `?hdrui=0` | panel shown | Hides the live sliders panel. |
 
-**Live panel (default on; `?hdrui=0` hides it).** Sliders for strength, threshold, saturation, glow, and text HDR, plus an HDR toggle and reset. Shift+H toggles HDR, but only while the panel is loaded, because the key handler lives in `hdr-controls.js`. The panel is a no-op on the SDL/WebGL fallback.
+**Live panel (default on; `?hdrui=0` hides it). Adjustments persist in `localStorage` (`clawHdrParams`); URL overrides win over saved values.** Sliders for strength, threshold, saturation, glow, and text HDR, plus an HDR toggle and reset. Shift+H toggles HDR, but only while the panel is loaded, because the key handler lives in `hdr-controls.js`. The panel is a no-op on the SDL/WebGL fallback.
 
 **Testing loop:**
 
