@@ -15,6 +15,6 @@
     "@capacitor/cli": "^8.6.0",
     "@capacitor/core": "^8.6.0",
     "@capacitor/haptics": "^8.0.2",
-    "vite": "^6.3.5"
+    "vite": "^8.4.2"
   }
 }
