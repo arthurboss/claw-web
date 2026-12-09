@@ -276,6 +276,11 @@ void WebGPUBloom::ReleaseLevels() {
 
 void WebGPUBloom::Resize(int width, int height) {
     ReleaseLevels();
+    // The scene bind group is cached by view pointer. A new draw target can get the old view's address,
+    // which would keep the bloom reading the destroyed, frozen frame (ghost glow after a resize).
+    if (m_sceneBind) wgpuBindGroupRelease(m_sceneBind);
+    m_sceneBind = nullptr;
+    m_sceneView = nullptr;
     if (!m_pipelinesReady || width <= 0 || height <= 0) return;
 
     // Level 0 is half the scene. Each further level is half the previous one, stopping at

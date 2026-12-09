@@ -230,12 +230,12 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let magicW = min(mk.g, mk.b);
   let glowW = mk.g - magicW;
   let charW = mk.b - magicW;
-  // Characters (player, enemies) get no boost at all: bright whites on them (plumes, collars) otherwise
-  // read as glow.
-  let peak = mix(mix(max(hdr.textScale, 1.0), kPeak, m), 1.4, charW);
+  // Characters (player, enemies) get half the boost and a low ceiling: unboosted they look dull, fully
+  // boosted their bright whites (plumes, collars) read as glow.
+  let peak = mix(mix(max(hdr.textScale, 1.0), kPeak, m), 1.6, charW);
   // Extra warm emphasis only on bright warm pixels (flames, gold), never on UI text or dim backgrounds.
   let warmBoost = warm * smoothstep(0.4, 0.9, maxc) * m;
-  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + warmBoost + 1.5 * glowW * warm) * mix(0.3, 1.0, m) * (1.0 - charW);
+  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + warmBoost + 1.5 * glowW * warm) * mix(0.3, 1.0, m) * mix(1.0, 0.5, charW);
   gain = max(1.0, softcap(maxc * gain, peak) / max(maxc, 1e-4));
   lin = lin * gain;
 
@@ -270,6 +270,17 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
     litNear = max(litNear, lnear * wgt);
   }
   let mnear = min(m, 1.0 - near);
+  // Glow never hugs a character: look a little further out (5 and 10 px) for character pixels.
+  var charNear = 0.0;
+  for (var cr = 0; cr < 2; cr = cr + 1) {
+    let crad = select(10.0, 5.0, cr == 0);
+    for (var ck = 0; ck < 8; ck = ck + 1) {
+      let cang = 0.7853982 * f32(ck);
+      let cs = textureSampleLevel(maskTex, srcSampler, bin.uv + vec2f(cos(cang), sin(cang)) * crad * px, 0.0);
+      charNear = max(charNear, cs.b - min(cs.g, cs.b));
+    }
+  }
+  charNear = max(charNear, charW);
   // Letter fill: text pixels that are themselves bright. The dim halo around them stays untouched.
   let fill = (1.0 - m) * smoothstep(0.35, 0.8, maxc);
   let glowMask = mix(0.12, 1.0, mnear) * (1.0 - fill) + 0.7 * fill;
@@ -284,8 +295,8 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let litSelf = max(glowW, magicW);
   // Bright letter fill of menu text lights up too (kept inside the letters by glowMask).
   let lit = max(max(litSelf, litNear * 0.85), fill * 0.8);
-  // Characters (player and enemies) never glow, even next to a light.
-  var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charW) * mix(1.0, 1.5, magicW);
+  // Nothing near a character glows (player and enemies), even next to a light.
+  var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charNear) * mix(1.0, 1.5, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted

@@ -50,4 +50,5 @@ waitForBackend().then((m) => {
   const defaults = { strength: 2.0, threshold: 0.05, saturation: 1.15, enabled: true, bloom: isAndroid ? 0.12 : 0.15, text: 1.3 };
   const ui = createHdrControls(document.getElementById('gameContainer') || document.body, params, push, defaults);
   ui.setStatus('WebGPU HDR: boost + glow');
+
 });
