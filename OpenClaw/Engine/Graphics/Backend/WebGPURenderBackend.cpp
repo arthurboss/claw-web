@@ -106,6 +106,18 @@ fn fs_text(vin: VertexOut) -> FragOut {
   let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
   return FragOut(c, vec4f(0.0, 0.0, 0.0, c.a));
 }
+
+@fragment
+fn fs_char(vin: VertexOut) -> FragOut {
+  let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
+  return FragOut(c, vec4f(1.0, 0.5, 0.0, c.a));
+}
+
+@fragment
+fn fs_magic(vin: VertexOut) -> FragOut {
+  let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
+  return FragOut(c, vec4f(1.0, 1.0, 0.0, c.a));
+}
 )WGSL";
 
 // HDR boost, ported from Build_Release/hdr-poc-shader.js (HDR_SHADER). Input and output are
@@ -206,7 +218,11 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // One gain for all three channels, so chromaticity (hue) is untouched. The brightest channel is
   // capped at kPeak (linear, 1.0 = SDR white); gain never drops below 1.
   // UI text (mask 0) gets a lower ceiling and less glow, so lettering does not blow out.
-  let m = textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0).r;
+  let mk = textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0);
+  let m = mk.r;
+  // Sprite class in g: 0.5 = character, 1 = magic.
+  let charW = smoothstep(0.15, 0.4, mk.g) * (1.0 - smoothstep(0.65, 0.85, mk.g));
+  let magicW = smoothstep(0.65, 0.9, mk.g);
   let peak = mix(max(hdr.textScale, 1.0), kPeak, m);
   // Extra warm emphasis only on bright warm pixels (flames, gold), never on UI text or dim backgrounds.
   let warmBoost = warm * smoothstep(0.4, 0.9, maxc) * m;
@@ -250,7 +266,9 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let gsat = smoothstep(0.35, 0.7, (gmax - gmin) / max(gmax, 1e-4)) * smoothstep(0.03, 0.12, gmax);
   let gbright = smoothstep(0.6, 1.2, gmax);
   let worthy = max(max(gwarm, gsat), gbright);
-  let glowScale = mix(0.2, 1.0, worthy);
+  // Characters glow half as much; magic always glows, and 50% more.
+  var glowScale = mix(0.2, 1.0, worthy);
+  glowScale = mix(glowScale, 1.0, magicW) * mix(1.0, 0.5, charW) * mix(1.0, 1.5, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
@@ -326,6 +344,7 @@ struct Op {
     const TextureEntry* tex = nullptr;  // owned by m_textures or m_graveyard until Present ends
     bool alphaBlend = false;
     bool text = false;  // UI text: written to the mask as 0
+    int cls = 0;        // sprite class, written to the mask's g channel (0, 0.5, 1)
     uint32_t first = 0;
     uint32_t count = 0;
     Viewport vp{0, 0, 0, 0};
@@ -401,7 +420,7 @@ struct WebGPUBackendState {
     WGPUSampler sampler = nullptr;
     WGPUPipelineLayout drawPipelineLayout = nullptr;
     WGPUPipelineLayout blitPipelineLayout = nullptr;
-    WGPURenderPipeline drawPipelines[4] = {nullptr, nullptr, nullptr, nullptr};  // [text*2 + alpha]
+    WGPURenderPipeline drawPipelines[8] = {};  // [kind*2 + alpha], kind: 0 normal, 1 text, 2 character, 3 magic
     WGPURenderPipeline blitPipeline = nullptr;
 
     WGPUBuffer uniformBuffer = nullptr;
@@ -414,6 +433,7 @@ struct WebGPUBackendState {
     float hdrSaturation = 1.15f;
     bool hdrEnabled = true;
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op
+    int drawClass = 0;      // set by SetDrawClass: 0 normal, 1 character, 2 magic
     float bloomIntensity = 0.5f;
     float textScale = 1.3f;  // brightest linear value text-marked draws may reach (1 = SDR white)
     WebGPUBloom bloom;
@@ -423,7 +443,7 @@ struct WebGPUBackendState {
 
     WGPUTexture target = nullptr;      // rgba16float, draw target, same size as the canvas
     WGPUTextureView targetView = nullptr;
-    WGPUTexture maskTex = nullptr;     // r8unorm, 1 = apply HDR, 0 = UI text
+    WGPUTexture maskTex = nullptr;     // rg8unorm; r: 1 = apply HDR, 0 = UI text; g: sprite class (0 normal, 0.5 character, 1 magic)
     WGPUTextureView maskView = nullptr;
     WGPUBindGroup blitBindGroup = nullptr;
 
@@ -499,7 +519,7 @@ struct WebGPUBackendState {
 
         if (!ops.empty()) {
             Op& last = ops.back();
-            if (!last.isClear && last.tex == tex && last.alphaBlend == alphaBlend && last.text == textDraw && last.vp == vp &&
+            if (!last.isClear && last.tex == tex && last.alphaBlend == alphaBlend && last.text == textDraw && last.cls == drawClass && last.vp == vp &&
                 last.first + last.count == first) {
                 last.count += 6;
                 return;
@@ -509,6 +529,7 @@ struct WebGPUBackendState {
         op.tex = tex;
         op.alphaBlend = alphaBlend;
         op.text = textDraw;
+        op.cls = drawClass;
         op.first = first;
         op.count = 6;
         op.vp = vp;
@@ -539,7 +560,7 @@ struct WebGPUBackendState {
 
         WGPUTextureDescriptor md = td;
         md.label = SV("openclaw-hdr-mask");
-        md.format = WGPUTextureFormat_R8Unorm;
+        md.format = WGPUTextureFormat_RG8Unorm;
         maskTex = wgpuDeviceCreateTexture(device, &md);
         if (!maskTex) return false;
         maskView = wgpuTextureCreateView(maskTex, nullptr);
@@ -785,18 +806,19 @@ struct WebGPUBackendState {
         alphaBlend.alpha.srcFactor = WGPUBlendFactor_One;
         alphaBlend.alpha.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
 
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 8; ++i) {
             WGPUColorTargetState cts[2] = {};
             cts[0].format = kTargetFormat;
             cts[0].blend = (i & 1) ? &alphaBlend : nullptr;
             cts[0].writeMask = WGPUColorWriteMask_All;
-            cts[1].format = WGPUTextureFormat_R8Unorm;
+            cts[1].format = WGPUTextureFormat_RG8Unorm;
             cts[1].blend = (i & 1) ? &alphaBlend : nullptr;
             cts[1].writeMask = WGPUColorWriteMask_All;
 
             WGPUFragmentState fs = {};
             fs.module = drawModule;
-            fs.entryPoint = SV((i & 2) ? "fs_text" : "fs_main");
+            static const char* const kEntries[4] = {"fs_main", "fs_text", "fs_char", "fs_magic"};
+            fs.entryPoint = SV(kEntries[i >> 1]);
             fs.targetCount = 2;
             fs.targets = cts;
 
@@ -942,7 +964,7 @@ struct WebGPUBackendState {
             attachments[1].depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
             attachments[1].loadOp = WGPULoadOp_Clear;
             attachments[1].storeOp = WGPUStoreOp_Store;
-            attachments[1].clearValue = WGPUColor{1.0, 1.0, 1.0, 1.0};
+            attachments[1].clearValue = WGPUColor{1.0, 0.0, 0.0, 1.0};
             attachment.view = targetView;
             attachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
             attachment.loadOp = WGPULoadOp_Clear;
@@ -984,7 +1006,8 @@ struct WebGPUBackendState {
             if (x1 <= x0 || y1 <= y0) continue;
             wgpuRenderPassEncoderSetScissorRect(pass, static_cast<uint32_t>(x0), static_cast<uint32_t>(y0),
                                                 static_cast<uint32_t>(x1 - x0), static_cast<uint32_t>(y1 - y0));
-            const int want = (op.text ? 2 : 0) + (op.alphaBlend ? 1 : 0);
+            const int kind = op.text ? 1 : (op.cls == 1 ? 2 : (op.cls == 2 ? 3 : 0));
+            const int want = kind * 2 + (op.alphaBlend ? 1 : 0);
             if (currentPipeline != want) {
                 wgpuRenderPassEncoderSetPipeline(pass, drawPipelines[want]);
                 currentPipeline = want;
@@ -1278,6 +1301,7 @@ void WebGPURenderBackend::SetHdrParams(float strength, float threshold, float sa
 }
 
 void WebGPURenderBackend::SetTextDraw(bool isText) { m_impl->textDraw = isText; }
+void WebGPURenderBackend::SetDrawClass(int cls) { m_impl->drawClass = std::clamp(cls, 0, 2); }
 
 void WebGPURenderBackend::SetScale(float sx, float sy) {
     m_impl->scaleX = sx;

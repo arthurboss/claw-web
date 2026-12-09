@@ -21,6 +21,10 @@ public:
     // other backends ignore it.
     virtual void SetTextDraw(bool /*isText*/) {}
 
+    // Tags following draws with a sprite class (0 normal, 1 character, 2 magic) so the WebGPU backend can
+    // scale glow per class. Other backends ignore it.
+    virtual void SetDrawClass(int /*cls*/) {}
+
     // Lifecycle and output size
     virtual bool Init(int width, int height, bool vsync) = 0;   // BaseGameApp.cpp:988-1013
     virtual void Shutdown() = 0;                                 // BaseGameApp.cpp:274-275

@@ -38,6 +38,7 @@ public:
 
     void SetScale(float sx, float sy) override;
     void SetTextDraw(bool isText) override;
+    void SetDrawClass(int cls) override;
     void GetScale(float& sx, float& sy) const override;
     void SetViewport(const RBRect* rect) override;
 

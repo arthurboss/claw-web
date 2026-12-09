@@ -3,6 +3,12 @@
 #include "../Actor/Components/RenderComponent.h"
 #include "../Graphics2D/Image.h"
 #include "../GameApp/BaseGameApp.h"
+#include "../GameApp/BaseGameLogic.h"
+#include "../Actor/Actor.h"
+#include "../Actor/Components/ControllableComponent.h"
+#include "../Actor/Components/PowerupSparkleAIComponent.h"
+#include "../Actor/Components/EnemyAI/EnemyAIComponent.h"
+#include "../Actor/Components/AIComponents/ProjectileAIComponent.h"
 
 SDL2ActorSceneNode::SDL2ActorSceneNode(const uint32 actorId,
     BaseRenderComponent* pRenderComponent,
@@ -79,6 +85,20 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
     SDL_Color colorMod = arc->GetColorMod();
     renderer->SetColorMod(actorImage->GetTexture(), colorMod.r, colorMod.g, colorMod.b);
 
+    // Classify once: the WebGPU backend scales glow per class (characters less, magic more).
+    if (m_DrawClass < 0)
+    {
+        m_DrawClass = 0;
+        if (StrongActorPtr pActor = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(m_Properties.GetActorId())))
+        {
+            ProjectileAIComponent* pProjectile = pActor->GetRawComponent<ProjectileAIComponent>();
+            if (pProjectile && pProjectile->GetDamageType() == DamageType_Magic) { m_DrawClass = 2; }
+            else if (pActor->GetRawComponent<PowerupSparkleAIComponent>()) { m_DrawClass = 2; }
+            else if (pActor->GetRawComponent<ControllableComponent>() || pActor->GetRawComponent<EnemyAIComponent>()) { m_DrawClass = 1; }
+        }
+    }
+    renderer->SetDrawClass(m_DrawClass);
     renderer->Copy(actorImage->GetTexture(), NULL, RBRectFrom(renderRect),
         arc->IsMirrored() ? RBFlip::Horizontal : RBFlip::None);
+    renderer->SetDrawClass(0);
 }
