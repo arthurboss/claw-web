@@ -250,25 +250,33 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Glow around menu text: the sprites carry their own baked halo, and bloom spilling onto the
   // background beside them shows up as a smudge next to that halo. Look for text within a few pixels:
   // pixels near text get little glow, and the glow moves into the letter fill (bright text pixels).
-  // Rings at 2, 4 and 6 px: how far glow may spread from a lit sprite (and how far text suppresses it).
+  // Two reaches. Wide lit sprites (fire, lights, magic: g and b together) spread glow out to 6 px;
+  // narrow ones (treasure, glitter, pickups: g alone) only to 3 px. Text suppresses glow out to 6 px.
   let px = 1.0 / vec2f(textureDimensions(maskTex));
   var near = 0.0;
-  var litNear = 0.0;
-  for (var ring = 0; ring < 3; ring = ring + 1) {
-    let rad = select(select(6.0, 4.0, ring == 1), 2.0, ring == 0);
-    let wgt = select(select(0.25, 0.6, ring == 1), 1.0, ring == 0);
+  var litNarrow = 0.0;
+  var litWide = 0.0;
+  var radii = array<f32, 5>(1.0, 2.0, 3.0, 4.0, 6.0);
+  var nWgt = array<f32, 5>(1.0, 0.6, 0.25, 0.0, 0.0);
+  var wWgt = array<f32, 5>(0.0, 1.0, 0.0, 0.6, 0.25);
+  for (var ring = 0; ring < 5; ring = ring + 1) {
     var rmin = 1.0;
-    var lnear = 0.0;
+    var lnN = 0.0;
+    var lnW = 0.0;
     for (var k = 0; k < 8; k = k + 1) {
       let ang = 0.7853982 * f32(k);
-      let o = vec2f(cos(ang), sin(ang)) * rad * px;
+      let o = vec2f(cos(ang), sin(ang)) * radii[ring] * px;
       let sm = textureSampleLevel(maskTex, srcSampler, bin.uv + o, 0.0);
+      let wideS = min(sm.g, sm.b);
       rmin = min(rmin, sm.r);
-      lnear = max(lnear, sm.g);
+      lnN = max(lnN, sm.g - wideS);
+      lnW = max(lnW, wideS);
     }
-    near = max(near, (1.0 - rmin) * wgt);
-    litNear = max(litNear, lnear * wgt);
+    near = max(near, (1.0 - rmin) * wWgt[ring]);
+    litNarrow = max(litNarrow, lnN * nWgt[ring]);
+    litWide = max(litWide, lnW * wWgt[ring]);
   }
+  let litNear = max(litNarrow, litWide);
   let mnear = min(m, 1.0 - near);
   // Glow never hugs a character: look a little further out (5 and 10 px) for character pixels.
   var charNear = 0.0;
@@ -296,7 +304,7 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Bright letter fill of menu text lights up too (kept inside the letters by glowMask).
   let lit = max(max(litSelf, litNear * 0.85), fill * 0.8);
   // Nothing near a character glows (player and enemies), even next to a light.
-  var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charNear) * mix(1.0, 1.5, magicW);
+  var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charNear) * mix(1.0, 1.25, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted

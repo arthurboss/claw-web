@@ -100,7 +100,7 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
             else if (pActor->GetRawComponent<PowerupSparkleAIComponent>()) { m_DrawClass = 2; }
             else if (pActor->GetRawComponent<ControllableComponent>() || pActor->GetRawComponent<EnemyAIComponent>()) { m_DrawClass = 1; }
             else if (pActor->GetRawComponent<TreasurePickupComponent>() || pActor->GetRawComponent<PowerupPickupComponent>() ||
-                     pActor->GetRawComponent<GlitterComponent>()) { m_DrawClass = 3; }
+                     pActor->GetRawComponent<GlitterComponent>()) { m_DrawClass = 3; }  // narrow glow
             else
             {
                 // Fire and light sources are plain decor actors: only their image set name tells them apart.
@@ -114,7 +114,7 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
                 {
                     for (const char* key : kGlowNames)
                     {
-                        if (name.find(key) != std::string::npos) { m_DrawClass = 3; break; }
+                        if (name.find(key) != std::string::npos) { m_DrawClass = 2; break; }  // fire and lights: wide glow
                     }
                 }
             }

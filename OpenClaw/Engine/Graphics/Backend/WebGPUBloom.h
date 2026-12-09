@@ -127,5 +127,5 @@ private:
 
     float m_threshold = 0.7f;
     float m_intensity = 0.5f;
-    float m_radius = 1.0f;
+    float m_radius = 1.0f;  // blur tap spacing in texels
 };
