@@ -57,8 +57,13 @@ echo "6. Patching SDL2 shaders for WebGL compatibility..."
 cd ..
 ./patch_sdl2_shaders.sh
 
-echo "7. Clearing SDL2 build cache and rebuilding..."
+echo "7. Clearing SDL2 build cache and relinking..."
+# Dropping the source build dir alone is not enough: the compiled port archive is
+# reused, so the patched shaders never reach the binary. Drop the archive too, and
+# remove the link output because --preload-file paths are not CMake dependencies.
 rm -rf ./emsdk/upstream/emscripten/cache/build/sdl2
+rm -f ./emsdk/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/libSDL2.a
+rm -f Build_Release/openclaw.js
 cd build
 make
 
@@ -66,9 +71,9 @@ echo ""
 echo "=== Build completed successfully! ==="
 echo ""
 echo "Build artifacts:"
-echo "  - openclaw.wasm: $(du -h Build_Release/openclaw.wasm 2>/dev/null | cut -f1 || echo 'not built yet')"
-echo "  - openclaw.data: $(du -h Build_Release/openclaw.data 2>/dev/null | cut -f1 || echo 'not built yet')"
-echo "  - openclaw.js: $(du -h Build_Release/openclaw.js 2>/dev/null | cut -f1 || echo 'not built yet')"
+echo "  - openclaw.wasm: $(du -h ../Build_Release/openclaw.wasm 2>/dev/null | cut -f1 || echo 'not built yet')"
+echo "  - openclaw.data: $(du -h ../Build_Release/openclaw.data 2>/dev/null | cut -f1 || echo 'not built yet')"
+echo "  - openclaw.js: $(du -h ../Build_Release/openclaw.js 2>/dev/null | cut -f1 || echo 'not built yet')"
 echo ""
 echo "Lazy loading architecture:"
 echo "  ✓ Initial download: ~5MB (vs 160MB before)"

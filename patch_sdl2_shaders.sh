@@ -3,13 +3,16 @@
 # Script to patch SDL2 shaders for WebGL compatibility
 # This script should be run after CMake configuration but before building
 
-SDL2_SHADER_FILE="./emsdk/upstream/emscripten/cache/ports/sdl2/SDL-release-2.32.8/src/render/opengles2/SDL_shaders_gles2.c"
+# The SDL2 port version depends on the emsdk release, so glob it instead of pinning.
+SDL2_SHADER_FILE=$(ls ./emsdk/upstream/emscripten/cache/ports/sdl2/SDL-release-*/src/render/opengles2/SDL_shaders_gles2.c 2>/dev/null | head -n 1)
 
 if [ ! -f "$SDL2_SHADER_FILE" ]; then
-    echo "SDL2 shader file not found. SDL2 will be downloaded during the build process."
-    echo "The shader patch will be applied automatically when SDL2 is available."
+    echo "SDL2 shader file not found under emsdk/upstream/emscripten/cache/ports/sdl2/."
+    echo "Run the first 'make' so the SDL2 port is fetched, then re-run this script."
     exit 0
 fi
+
+echo "Using SDL2 shader source: $SDL2_SHADER_FILE"
 
 echo "Patching SDL2 shaders for WebGL compatibility..."
 
