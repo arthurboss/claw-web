@@ -106,16 +106,20 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
                 // Fire and light sources are plain decor actors: only their image set name tells them apart.
                 std::string name = pActor->GetName();
                 std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return (char)std::toupper(c); });
-                static const char* const kGlowNames[] = {
+                // Flames and explosions get the boosted glow. Sparkles and other lights get the normal one: the
+                // glitter drawn over coins and treasure is such a sprite, so boosting it makes gold blaze.
+                static const char* const kFireNames[] = {
                     "TORCH", "CANDLE", "LANTERN", "LAMP", "FIREPIT", "FIREARCH", "FIREBALL", "FIRE1", "FLAME", "LAVA",
-                    "LIGHTFX", "WINDOWLIGHT", "CRYSTALIGHT", "GLOW", "EXPLOS", "SPARKLE", "GLITTER", "BRAZIER"
+                    "EXPLOS", "BRAZIER"
                 };
-                if (name.find("SWORD") == std::string::npos)
+                static const char* const kLightNames[] = {
+                    "LIGHTFX", "WINDOWLIGHT", "CRYSTALIGHT", "GLOW", "SPARKLE", "GLITTER"
+                };
+                const auto matches = [&name](const char* key) { return name.find(key) != std::string::npos; };
+                if (!matches("SWORD"))
                 {
-                    for (const char* key : kGlowNames)
-                    {
-                        if (name.find(key) != std::string::npos) { m_DrawClass = 2; break; }  // fire and lights: wide glow
-                    }
+                    if (std::any_of(std::begin(kFireNames), std::end(kFireNames), matches)) { m_DrawClass = 2; }
+                    else if (std::any_of(std::begin(kLightNames), std::end(kLightNames), matches)) { m_DrawClass = 3; }
                 }
             }
         }
