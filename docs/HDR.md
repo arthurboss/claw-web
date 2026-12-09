@@ -109,7 +109,7 @@ The warm/gold weighting lives in `kBlitShader`; check it there for the current c
 
 The glow is only added to the blit output. The draw target is never written, so the pixel art stays crisp and only the halo is soft.
 
-Intensity comes from `HdrParams.bloom` (default 0.5 in the backend). The 16-byte bloom params buffer also has an intensity field, but the blit does not read it, so treat the backend value as the one that matters.
+Intensity comes from `HdrParams.bloom` (default 0.25 in the backend, clamped to 0.4). The 16-byte bloom params buffer also has an intensity field, but the blit does not read it, so treat the backend value as the one that matters.
 
 **Text mask.** UI text (menu labels and buttons) is drawn with mask 0. In the blit those pixels get 30% of the boost, no extra warm emphasis, a quarter of the glow, and a lower ceiling: `textScale` is the brightest linear value text may reach (default 1.3, the "text peak" slider). A soft shoulder (`softcap`) eases brightness toward the ceiling above SDR white instead of clipping, so gradients keep their order.
 
@@ -130,7 +130,7 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 | `?hdrthreshold=<0..0.999>` | 0.05 | Linear max-channel cutoff for the mask. |
 | `?hdrsat=<0..>` | 1.15 | Saturation after the boost. |
 | `?bloom=0` | on | Sets glow intensity to 0. |
-| `?bloomintensity=<0..>` | 0.5 | Glow intensity. |
+| `?bloomintensity=<0..0.4>` | 0.25 (Android 0.2) | Glow intensity, clamped to 0.4. |
 | `?renderer=sdl` | WebGPU | Uses the SDL/WebGL2 renderer. Also `?renderer=webgl`. |
 | `?hdrui=0` | panel shown | Hides the live sliders panel. |
 
@@ -151,7 +151,7 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 - **Clamping.** Do not clamp the blit output to 1.0. Values above 1.0 are the feature.
 - **Glow near menu text.** The menu sprites carry their own baked halo, and bloom spilling next to it reads as a smudge. The blit samples the text mask on rings at 8, 16 and 28 px; background pixels close to text get most of their glow removed, and the glow moves into the letter fill (bright text pixels). Assets are untouched.
 - **Selective glow.** The glow colour decides how much of it is applied: warm (gold, flames), saturated (powers, gems) or very bright (lamps) glow keeps 100%; everything else, such as neutral highlights and pale text, keeps 20%.
-- **Per-class glow.** The mask texture is `rg8unorm`: `r` is the text mask, `g` is a sprite class (0 normal, 0.5 character, 1 magic). `SDL2ActorSceneNode` classifies each actor once (player and enemies are characters; magic-claw projectiles and powerup sparkles are magic) and calls `RenderBackend::SetDrawClass` around its draw. In the blit, characters get 50% of the glow; magic always glows and gets 1.5x.
+- **Per-class glow.** The mask texture is `rg8unorm`: `r` is the text mask, `g` is a sprite class (0 normal, 0.5 character, 1 magic). `SDL2ActorSceneNode` classifies each actor once (player and enemies are characters; magic-claw projectiles and powerup sparkles are magic) and calls `RenderBackend::SetDrawClass` around its draw. In the blit, characters get 25% of the glow on their own pixels and half of the spill around them; magic always glows and gets 1.5x.
 - **Dither.** After the sRGB encode the shader adds triangular-PDF noise of one 8-bit step (interleaved gradient noise, per channel, zero mean) so boosted gradients do not band once the display quantises. It runs only when HDR is on, so the disabled path stays bit-identical.
 - **Smoothstep edges.** `threshold` must stay below 1.0 (`smoothstep` is undefined otherwise). The C++ side clamps to 0.999.
 - **Uniform size.** Keep `HdrParams` at 32 bytes. Check `kHdrUniformSize` and the `float hdrUniform[8]` upload together.

@@ -244,16 +244,21 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Rings at 8, 16 and 28 px (bloom spill reaches that far); nearer text suppresses more.
   let px = 1.0 / vec2f(textureDimensions(maskTex));
   var near = 0.0;
+  var charNear = 0.0;
   for (var ring = 0; ring < 3; ring = ring + 1) {
     let rad = select(select(28.0, 16.0, ring == 1), 8.0, ring == 0);
     let wgt = select(select(0.65, 0.85, ring == 1), 1.0, ring == 0);
     var rmin = 1.0;
+    var cnear = 0.0;
     for (var k = 0; k < 8; k = k + 1) {
       let ang = 0.7853982 * f32(k);
       let o = vec2f(cos(ang), sin(ang)) * rad * px;
-      rmin = min(rmin, textureSampleLevel(maskTex, srcSampler, bin.uv + o, 0.0).r);
+      let sm = textureSampleLevel(maskTex, srcSampler, bin.uv + o, 0.0);
+      rmin = min(rmin, sm.r);
+      cnear = max(cnear, smoothstep(0.15, 0.4, sm.g) * (1.0 - smoothstep(0.65, 0.85, sm.g)));
     }
     near = max(near, (1.0 - rmin) * wgt);
+    charNear = max(charNear, cnear * wgt);
   }
   let mnear = min(m, 1.0 - near);
   // Letter fill: text pixels that are themselves bright. The dim halo around them stays untouched.
@@ -266,9 +271,9 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let gsat = smoothstep(0.35, 0.7, (gmax - gmin) / max(gmax, 1e-4)) * smoothstep(0.03, 0.12, gmax);
   let gbright = smoothstep(0.6, 1.2, gmax);
   let worthy = max(max(gwarm, gsat), gbright);
-  // Characters glow half as much; magic always glows, and 50% more.
+  // Characters glow a quarter as much, and the spill around them is halved; magic always glows, and 50% more.
   var glowScale = mix(0.2, 1.0, worthy);
-  glowScale = mix(glowScale, 1.0, magicW) * mix(1.0, 0.5, charW) * mix(1.0, 1.5, magicW);
+  glowScale = mix(glowScale, 1.0, magicW) * mix(1.0, 0.25, charW) * mix(1.0, 0.5, charNear * (1.0 - magicW)) * mix(1.0, 1.5, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
@@ -434,7 +439,7 @@ struct WebGPUBackendState {
     bool hdrEnabled = true;
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op
     int drawClass = 0;      // set by SetDrawClass: 0 normal, 1 character, 2 magic
-    float bloomIntensity = 0.5f;
+    float bloomIntensity = 0.25f;
     float textScale = 1.3f;  // brightest linear value text-marked draws may reach (1 = SDR white)
     WebGPUBloom bloom;
     bool bloomOk = false;
@@ -1104,8 +1109,8 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
         const double saturation = js_HdrQueryNumber("hdrsat");
         const double bloomFlag = js_HdrQueryNumber("bloom");
         const double bloomInt = js_HdrQueryNumber("bloomintensity");
-        if (js_IsAndroid()) s.bloomIntensity = 0.3f;  // gentler glow default on Android
-        if (!std::isnan(bloomInt)) s.bloomIntensity = std::max(0.0f, static_cast<float>(bloomInt));
+        if (js_IsAndroid()) s.bloomIntensity = 0.2f;  // gentler glow default on Android
+        if (!std::isnan(bloomInt)) s.bloomIntensity = std::clamp(static_cast<float>(bloomInt), 0.0f, 0.4f);
         if (!std::isnan(bloomFlag) && bloomFlag == 0.0) s.bloomIntensity = 0.0f;
         SetHdrParams(std::isnan(strength) ? s.hdrStrength : static_cast<float>(strength),
                      std::isnan(threshold) ? s.hdrThreshold : static_cast<float>(threshold),
@@ -1511,7 +1516,7 @@ EMSCRIPTEN_KEEPALIVE void OnJSHdrParams(float strength, float threshold, float s
     s->hdrThreshold = std::clamp(threshold, 0.0f, 0.999f);
     s->hdrSaturation = std::max(0.0f, saturation);
     s->hdrEnabled = enabled != 0;
-    s->bloomIntensity = std::max(0.0f, bloom);
+    s->bloomIntensity = std::clamp(bloom, 0.0f, 0.4f);  // glow above 0.4 looks absurd
     s->textScale = std::clamp(textScale, 1.0f, 3.0f);
 }
 
