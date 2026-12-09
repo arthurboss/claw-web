@@ -114,6 +114,12 @@ fn fs_char(vin: VertexOut) -> FragOut {
 }
 
 @fragment
+fn fs_glow(vin: VertexOut) -> FragOut {
+  let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
+  return FragOut(c, vec4f(1.0, 0.25, 0.0, c.a));
+}
+
+@fragment
 fn fs_magic(vin: VertexOut) -> FragOut {
   let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
   return FragOut(c, vec4f(1.0, 1.0, 0.0, c.a));
@@ -170,6 +176,11 @@ fn ign(p: vec2f) -> f32 {
   return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715))));
 }
 
+// 1 when g is within a class band centred on c, 0 elsewhere (class values are 0.25 apart).
+fn band(g: f32, c: f32) -> f32 {
+  return smoothstep(c - 0.13, c - 0.05, g) * (1.0 - smoothstep(c + 0.05, c + 0.13, g));
+}
+
 struct BlitOut {
   @builtin(position) clip: vec4f,
   @location(0) uv: vec2f,
@@ -220,9 +231,10 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // UI text (mask 0) gets a lower ceiling and less glow, so lettering does not blow out.
   let mk = textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0);
   let m = mk.r;
-  // Sprite class in g: 0.5 = character, 1 = magic.
-  let charW = smoothstep(0.15, 0.4, mk.g) * (1.0 - smoothstep(0.65, 0.85, mk.g));
-  let magicW = smoothstep(0.65, 0.9, mk.g);
+  // Sprite class in g: 0.25 = glows (treasure, fire, lights), 0.5 = character, 1 = magic.
+  let glowW = band(mk.g, 0.25);
+  let charW = band(mk.g, 0.5);
+  let magicW = smoothstep(0.75, 0.9, mk.g);
   let peak = mix(max(hdr.textScale, 1.0), kPeak, m);
   // Extra warm emphasis only on bright warm pixels (flames, gold), never on UI text or dim backgrounds.
   let warmBoost = warm * smoothstep(0.4, 0.9, maxc) * m;
@@ -244,36 +256,39 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Rings at 8, 16 and 28 px (bloom spill reaches that far); nearer text suppresses more.
   let px = 1.0 / vec2f(textureDimensions(maskTex));
   var near = 0.0;
-  var charNear = 0.0;
+  var litNear = 0.0;
   for (var ring = 0; ring < 3; ring = ring + 1) {
     let rad = select(select(28.0, 16.0, ring == 1), 8.0, ring == 0);
     let wgt = select(select(0.65, 0.85, ring == 1), 1.0, ring == 0);
     var rmin = 1.0;
-    var cnear = 0.0;
+    var lnear = 0.0;
     for (var k = 0; k < 8; k = k + 1) {
       let ang = 0.7853982 * f32(k);
       let o = vec2f(cos(ang), sin(ang)) * rad * px;
       let sm = textureSampleLevel(maskTex, srcSampler, bin.uv + o, 0.0);
       rmin = min(rmin, sm.r);
-      cnear = max(cnear, smoothstep(0.15, 0.4, sm.g) * (1.0 - smoothstep(0.65, 0.85, sm.g)));
+      lnear = max(lnear, max(band(sm.g, 0.25), smoothstep(0.75, 0.9, sm.g)));
     }
     near = max(near, (1.0 - rmin) * wgt);
-    charNear = max(charNear, cnear * wgt);
+    litNear = max(litNear, lnear * wgt);
   }
   let mnear = min(m, 1.0 - near);
   // Letter fill: text pixels that are themselves bright. The dim halo around them stays untouched.
   let fill = (1.0 - m) * smoothstep(0.35, 0.8, maxc);
   let glowMask = mix(0.12, 1.0, mnear) * (1.0 - fill) + 0.7 * fill;
-  // Glow only what deserves it: warm light (gold, flames), saturated light (powers, gems) and very
-  // bright light (lamps). Everything else, e.g. neutral highlights and pale text, keeps 20%.
+  // Glow only where it makes sense. Sprites the engine tags as glowing (treasure, fire, lights) and magic
+  // light up, together with the air around them (rings above); everything else, backgrounds, characters
+  // and text included, gets none. Inside a lit sprite, bright warm or saturated light glows the most.
   let gmax = max(glow.r, max(glow.g, glow.b));
   let gmin = min(glow.r, min(glow.g, glow.b));
   let gsat = smoothstep(0.35, 0.7, (gmax - gmin) / max(gmax, 1e-4)) * smoothstep(0.03, 0.12, gmax);
   let gbright = smoothstep(0.6, 1.2, gmax);
   let worthy = max(max(gwarm, gsat), gbright);
-  // Characters glow a quarter as much, and the spill around them is halved; magic always glows, and 50% more.
-  var glowScale = mix(0.2, 1.0, worthy);
-  glowScale = mix(glowScale, 1.0, magicW) * mix(1.0, 0.25, charW) * mix(1.0, 0.5, charNear * (1.0 - magicW)) * mix(1.0, 1.5, magicW);
+  let litSelf = max(glowW, magicW);
+  // Bright letter fill of menu text lights up too (kept inside the letters by glowMask).
+  let lit = max(max(litSelf, litNear * 0.85), fill * 0.8);
+  // Characters stay dark even when standing next to a light.
+  var glowScale = lit * mix(0.6, 1.0, worthy) * mix(1.0, 0.25, charW) * mix(1.0, 1.5, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
@@ -425,7 +440,7 @@ struct WebGPUBackendState {
     WGPUSampler sampler = nullptr;
     WGPUPipelineLayout drawPipelineLayout = nullptr;
     WGPUPipelineLayout blitPipelineLayout = nullptr;
-    WGPURenderPipeline drawPipelines[8] = {};  // [kind*2 + alpha], kind: 0 normal, 1 text, 2 character, 3 magic
+    WGPURenderPipeline drawPipelines[10] = {};  // [kind*2 + alpha], kind: 0 normal, 1 text, 2 character, 3 magic, 4 glows
     WGPURenderPipeline blitPipeline = nullptr;
 
     WGPUBuffer uniformBuffer = nullptr;
@@ -438,7 +453,7 @@ struct WebGPUBackendState {
     float hdrSaturation = 1.15f;
     bool hdrEnabled = true;
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op
-    int drawClass = 0;      // set by SetDrawClass: 0 normal, 1 character, 2 magic
+    int drawClass = 0;      // set by SetDrawClass: 0 normal, 1 character, 2 magic, 3 glows
     float bloomIntensity = 0.25f;
     float textScale = 1.3f;  // brightest linear value text-marked draws may reach (1 = SDR white)
     WebGPUBloom bloom;
@@ -448,7 +463,7 @@ struct WebGPUBackendState {
 
     WGPUTexture target = nullptr;      // rgba16float, draw target, same size as the canvas
     WGPUTextureView targetView = nullptr;
-    WGPUTexture maskTex = nullptr;     // rg8unorm; r: 1 = apply HDR, 0 = UI text; g: sprite class (0 normal, 0.5 character, 1 magic)
+    WGPUTexture maskTex = nullptr;     // rg8unorm; r: 1 = apply HDR, 0 = UI text; g: sprite class (0 normal, 0.25 glows, 0.5 character, 1 magic)
     WGPUTextureView maskView = nullptr;
     WGPUBindGroup blitBindGroup = nullptr;
 
@@ -811,7 +826,7 @@ struct WebGPUBackendState {
         alphaBlend.alpha.srcFactor = WGPUBlendFactor_One;
         alphaBlend.alpha.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
 
-        for (int i = 0; i < 8; ++i) {
+        for (int i = 0; i < 10; ++i) {
             WGPUColorTargetState cts[2] = {};
             cts[0].format = kTargetFormat;
             cts[0].blend = (i & 1) ? &alphaBlend : nullptr;
@@ -822,7 +837,7 @@ struct WebGPUBackendState {
 
             WGPUFragmentState fs = {};
             fs.module = drawModule;
-            static const char* const kEntries[4] = {"fs_main", "fs_text", "fs_char", "fs_magic"};
+            static const char* const kEntries[5] = {"fs_main", "fs_text", "fs_char", "fs_magic", "fs_glow"};
             fs.entryPoint = SV(kEntries[i >> 1]);
             fs.targetCount = 2;
             fs.targets = cts;
@@ -1011,7 +1026,7 @@ struct WebGPUBackendState {
             if (x1 <= x0 || y1 <= y0) continue;
             wgpuRenderPassEncoderSetScissorRect(pass, static_cast<uint32_t>(x0), static_cast<uint32_t>(y0),
                                                 static_cast<uint32_t>(x1 - x0), static_cast<uint32_t>(y1 - y0));
-            const int kind = op.text ? 1 : (op.cls == 1 ? 2 : (op.cls == 2 ? 3 : 0));
+            const int kind = op.text ? 1 : (op.cls == 1 ? 2 : (op.cls == 2 ? 3 : (op.cls == 3 ? 4 : 0)));
             const int want = kind * 2 + (op.alphaBlend ? 1 : 0);
             if (currentPipeline != want) {
                 wgpuRenderPassEncoderSetPipeline(pass, drawPipelines[want]);
@@ -1306,7 +1321,7 @@ void WebGPURenderBackend::SetHdrParams(float strength, float threshold, float sa
 }
 
 void WebGPURenderBackend::SetTextDraw(bool isText) { m_impl->textDraw = isText; }
-void WebGPURenderBackend::SetDrawClass(int cls) { m_impl->drawClass = std::clamp(cls, 0, 2); }
+void WebGPURenderBackend::SetDrawClass(int cls) { m_impl->drawClass = std::clamp(cls, 0, 3); }
 
 void WebGPURenderBackend::SetScale(float sx, float sy) {
     m_impl->scaleX = sx;

@@ -9,6 +9,10 @@
 #include "../Actor/Components/PowerupSparkleAIComponent.h"
 #include "../Actor/Components/EnemyAI/EnemyAIComponent.h"
 #include "../Actor/Components/AIComponents/ProjectileAIComponent.h"
+#include "../Actor/Components/PickupComponents/PickupComponent.h"
+#include "../Actor/Components/GlitterComponent.h"
+#include <algorithm>
+#include <cctype>
 
 SDL2ActorSceneNode::SDL2ActorSceneNode(const uint32 actorId,
     BaseRenderComponent* pRenderComponent,
@@ -95,6 +99,25 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
             if (pProjectile && pProjectile->GetDamageType() == DamageType_Magic) { m_DrawClass = 2; }
             else if (pActor->GetRawComponent<PowerupSparkleAIComponent>()) { m_DrawClass = 2; }
             else if (pActor->GetRawComponent<ControllableComponent>() || pActor->GetRawComponent<EnemyAIComponent>()) { m_DrawClass = 1; }
+            else if (pActor->GetRawComponent<TreasurePickupComponent>() || pActor->GetRawComponent<PowerupPickupComponent>() ||
+                     pActor->GetRawComponent<GlitterComponent>()) { m_DrawClass = 3; }
+            else
+            {
+                // Fire and light sources are plain decor actors: only their image set name tells them apart.
+                std::string name = pActor->GetName();
+                std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+                static const char* const kGlowNames[] = {
+                    "TORCH", "CANDLE", "LANTERN", "LAMP", "FIREPIT", "FIREARCH", "FIREBALL", "FIRE1", "FLAME", "LAVA",
+                    "LIGHTFX", "WINDOWLIGHT", "CRYSTALIGHT", "GLOW", "EXPLOS_FIRE", "SPARKLE", "GLITTER", "BRAZIER"
+                };
+                if (name.find("SWORD") == std::string::npos)
+                {
+                    for (const char* key : kGlowNames)
+                    {
+                        if (name.find(key) != std::string::npos) { m_DrawClass = 3; break; }
+                    }
+                }
+            }
         }
     }
     renderer->SetDrawClass(m_DrawClass);
