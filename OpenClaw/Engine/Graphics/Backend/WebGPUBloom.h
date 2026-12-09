@@ -3,7 +3,7 @@
 // Pipeline (all textures rgba16float, linear light):
 //   1. Bright pass: samples the rgba16float scene (sRGB-encoded values, as drawn), converts to
 //      linear, keeps the part above a soft-knee threshold on the max channel. Output is half res.
-//   2. Dual-filter downsample: up to 4 levels, each half the previous (5-tap, 4 diagonal + centre).
+//   2. Dual-filter downsample: up to 2 levels, each half the previous (5-tap, 4 diagonal + centre).
 //   3. Dual-filter upsample: walks back up with additive blending into each level, so level 0
 //      ends up holding the sum of the blurred levels. Level 0 is the glow.
 // The glow is only ever added on top of the scene (the scene texture is never written), so the
@@ -93,7 +93,7 @@ public:
     bool IsReady() const;
 
 private:
-    static constexpr int kMaxLevels = 4;
+    static constexpr int kMaxLevels = 2;  // fewer levels = shorter glow reach
 
     struct Level {
         WGPUTexture texture = nullptr;
