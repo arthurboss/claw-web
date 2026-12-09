@@ -39,10 +39,6 @@
 
 // Numeric page URL query value (window.location.search). NaN when the key is absent or not a number.
 // Defined at file scope: EM_JS inside an anonymous namespace left the wasm import without a JS body.
-EM_JS(int, js_IsAndroid, (), {
-  return /Android/i.test(navigator.userAgent || '') ? 1 : 0;
-});
-
 EM_JS(double, js_HdrQueryNumber, (const char* key), {
     const v = new URLSearchParams(window.location.search).get(UTF8ToString(key));
     if (v === null) return NaN;
@@ -123,6 +119,12 @@ fn fs_glow(vin: VertexOut) -> FragOut {
 fn fs_magic(vin: VertexOut) -> FragOut {
   let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
   return FragOut(c, vec4f(1.0, 1.0, 1.0, c.a));
+}
+
+@fragment
+fn fs_arcane(vin: VertexOut) -> FragOut {
+  let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
+  return FragOut(c, vec4f(0.0, 1.0, 1.0, c.a));
 }
 )WGSL";
 
@@ -225,11 +227,13 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // capped at kPeak (linear, 1.0 = SDR white); gain never drops below 1.
   // UI text (mask 0) gets a lower ceiling and less glow, so lettering does not blow out.
   let mk = textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0);
-  let m = mk.r;
-  // Sprite flags: g = lit sprite (treasure, fire, lights), b = character, g and b together = magic.
-  let magicW = min(mk.g, mk.b);
-  let glowW = mk.g - magicW;
-  let charW = mk.b - magicW;
+  // Sprite flags: g = lit sprite, b = character, g and b together = wide glow (fire, lights, magic).
+  // Magic is wide with r = 0; r + wide stays 1 for it, so it is not mistaken for text.
+  let wideW = min(mk.g, mk.b);
+  let magicW = min(wideW, 1.0 - mk.r);
+  let m = min(mk.r + wideW, 1.0);
+  let glowW = mk.g - wideW;
+  let charW = mk.b - wideW;
   // Characters (player, enemies) get half the boost and a low ceiling: unboosted they look dull, fully
   // boosted their bright whites (plumes, collars) read as glow.
   let peak = mix(mix(max(hdr.textScale, 1.0), kPeak, m), 1.6, charW);
@@ -268,7 +272,7 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
       let o = vec2f(cos(ang), sin(ang)) * radii[ring] * px;
       let sm = textureSampleLevel(maskTex, srcSampler, bin.uv + o, 0.0);
       let wideS = min(sm.g, sm.b);
-      rmin = min(rmin, sm.r);
+      rmin = min(rmin, min(sm.r + wideS, 1.0));
       lnN = max(lnN, sm.g - wideS);
       lnW = max(lnW, wideS);
     }
@@ -300,11 +304,13 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let gsat = smoothstep(0.35, 0.7, (gmax - gmin) / max(gmax, 1e-4)) * smoothstep(0.03, 0.12, gmax);
   let gbright = smoothstep(0.6, 1.2, gmax);
   let worthy = max(max(gwarm, gsat), gbright);
-  let litSelf = max(glowW, magicW);
+  let litSelf = max(glowW, wideW);
   // Bright letter fill of menu text lights up too (kept inside the letters by glowMask).
   let lit = max(max(litSelf, litNear * 0.85), fill * 0.8);
   // Nothing near a character glows (player and enemies), even next to a light.
-  var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charNear) * mix(1.0, 1.25, magicW);
+  // Magic is exempt (it flies out of and sparkles around the player) and gets its own boost.
+  var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charNear * (1.0 - magicW)) *
+                  mix(1.0, 1.25, wideW) * mix(1.0, 1.8, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
@@ -456,7 +462,7 @@ struct WebGPUBackendState {
     WGPUSampler sampler = nullptr;
     WGPUPipelineLayout drawPipelineLayout = nullptr;
     WGPUPipelineLayout blitPipelineLayout = nullptr;
-    WGPURenderPipeline drawPipelines[10] = {};  // [kind*2 + alpha], kind: 0 normal, 1 text, 2 character, 3 magic, 4 glows
+    WGPURenderPipeline drawPipelines[12] = {};  // [kind*2 + alpha], kind: 0 normal, 1 text, 2 character, 3 fire/lights, 4 glows, 5 magic
     WGPURenderPipeline blitPipeline = nullptr;
 
     WGPUBuffer uniformBuffer = nullptr;
@@ -469,8 +475,8 @@ struct WebGPUBackendState {
     float hdrSaturation = 1.15f;
     bool hdrEnabled = true;
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op
-    int drawClass = 0;      // set by SetDrawClass: 0 normal, 1 character, 2 magic, 3 glows
-    float bloomIntensity = 0.15f;
+    int drawClass = 0;      // set by SetDrawClass: 0 normal, 1 no glow, 2 fire/lights, 3 glows, 4 magic
+    float bloomIntensity = 0.08f;
     float textScale = 1.3f;  // brightest linear value text-marked draws may reach (1 = SDR white)
     WebGPUBloom bloom;
     bool bloomOk = false;
@@ -842,7 +848,7 @@ struct WebGPUBackendState {
         alphaBlend.alpha.srcFactor = WGPUBlendFactor_One;
         alphaBlend.alpha.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
 
-        for (int i = 0; i < 10; ++i) {
+        for (int i = 0; i < 12; ++i) {
             WGPUColorTargetState cts[2] = {};
             cts[0].format = kTargetFormat;
             cts[0].blend = (i & 1) ? &alphaBlend : nullptr;
@@ -853,7 +859,7 @@ struct WebGPUBackendState {
 
             WGPUFragmentState fs = {};
             fs.module = drawModule;
-            static const char* const kEntries[5] = {"fs_main", "fs_text", "fs_char", "fs_magic", "fs_glow"};
+            static const char* const kEntries[6] = {"fs_main", "fs_text", "fs_char", "fs_magic", "fs_glow", "fs_arcane"};
             fs.entryPoint = SV(kEntries[i >> 1]);
             fs.targetCount = 2;
             fs.targets = cts;
@@ -1042,7 +1048,7 @@ struct WebGPUBackendState {
             if (x1 <= x0 || y1 <= y0) continue;
             wgpuRenderPassEncoderSetScissorRect(pass, static_cast<uint32_t>(x0), static_cast<uint32_t>(y0),
                                                 static_cast<uint32_t>(x1 - x0), static_cast<uint32_t>(y1 - y0));
-            const int kind = op.text ? 1 : (op.cls == 1 ? 2 : (op.cls == 2 ? 3 : (op.cls == 3 ? 4 : 0)));
+            const int kind = op.text ? 1 : (op.cls == 1 ? 2 : (op.cls == 2 ? 3 : (op.cls == 3 ? 4 : (op.cls == 4 ? 5 : 0))));
             const int want = kind * 2 + (op.alphaBlend ? 1 : 0);
             if (currentPipeline != want) {
                 wgpuRenderPassEncoderSetPipeline(pass, drawPipelines[want]);
@@ -1140,7 +1146,6 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
         const double saturation = js_HdrQueryNumber("hdrsat");
         const double bloomFlag = js_HdrQueryNumber("bloom");
         const double bloomInt = js_HdrQueryNumber("bloomintensity");
-        if (js_IsAndroid()) s.bloomIntensity = 0.12f;  // gentler glow default on Android
         if (!std::isnan(bloomInt)) s.bloomIntensity = std::clamp(static_cast<float>(bloomInt), 0.0f, 0.2f);
         if (!std::isnan(bloomFlag) && bloomFlag == 0.0) s.bloomIntensity = 0.0f;
         SetHdrParams(std::isnan(strength) ? s.hdrStrength : static_cast<float>(strength),
@@ -1337,7 +1342,7 @@ void WebGPURenderBackend::SetHdrParams(float strength, float threshold, float sa
 }
 
 void WebGPURenderBackend::SetTextDraw(bool isText) { m_impl->textDraw = isText; }
-void WebGPURenderBackend::SetDrawClass(int cls) { m_impl->drawClass = std::clamp(cls, 0, 3); }
+void WebGPURenderBackend::SetDrawClass(int cls) { m_impl->drawClass = std::clamp(cls, 0, 4); }
 
 void WebGPURenderBackend::SetScale(float sx, float sy) {
     m_impl->scaleX = sx;

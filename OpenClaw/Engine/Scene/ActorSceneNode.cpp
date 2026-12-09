@@ -96,8 +96,8 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
         if (StrongActorPtr pActor = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(m_Properties.GetActorId())))
         {
             ProjectileAIComponent* pProjectile = pActor->GetRawComponent<ProjectileAIComponent>();
-            if (pProjectile && pProjectile->GetDamageType() == DamageType_Magic) { m_DrawClass = 2; }
-            else if (pActor->GetRawComponent<PowerupSparkleAIComponent>()) { m_DrawClass = 2; }
+            if (pProjectile && pProjectile->GetDamageType() == DamageType_Magic) { m_DrawClass = 4; }
+            else if (pActor->GetRawComponent<PowerupSparkleAIComponent>()) { m_DrawClass = 4; }
             else if (pActor->GetRawComponent<ControllableComponent>() || pActor->GetRawComponent<EnemyAIComponent>()) { m_DrawClass = 1; }
             else if (pActor->GetRawComponent<TreasurePickupComponent>() || pActor->GetRawComponent<PowerupPickupComponent>() ||
                      pActor->GetRawComponent<GlitterComponent>()) { m_DrawClass = 3; }  // narrow glow
