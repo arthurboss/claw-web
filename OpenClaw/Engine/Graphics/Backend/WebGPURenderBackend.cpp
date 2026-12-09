@@ -16,10 +16,12 @@
 //  - BLEND: colour = src*srcA + dst*(1-srcA); alpha = srcA + dst*(1-srcA).
 //
 // Output path: draws land in an rgba8unorm target (same quantisation as SDL's 8-bit framebuffer),
-// and Present copies that target to the rgba16float canvas with nearest sampling, writing the
-// same encoded values. No transfer function is applied, so this stays SDR-identical.
+// and Present blits that target to the rgba16float canvas with nearest sampling. With HDR disabled
+// the blit writes the same encoded values, so output stays SDR-identical. With HDR enabled the blit
+// applies the colour boost from Build_Release/hdr-poc-shader.js (values above 1.0 reach the extended range).
 
 #include "WebGPURenderBackend.h"
+#include "WebGPUBloom.h"
 
 #include <webgpu/webgpu.h>
 #include <emscripten/emscripten.h>
@@ -34,6 +36,14 @@
 #include <unordered_map>
 #include <vector>
 
+// Numeric page URL query value (window.location.search). NaN when the key is absent or not a number.
+// Defined at file scope: EM_JS inside an anonymous namespace left the wasm import without a JS body.
+EM_JS(double, js_HdrQueryNumber, (const char* key), {
+    const v = new URLSearchParams(window.location.search).get(UTF8ToString(key));
+    if (v === null) return NaN;
+    return parseFloat(v);
+});
+
 namespace {
 
 constexpr const char* kCanvasSelector = "#canvas";
@@ -41,6 +51,7 @@ constexpr WGPUTextureFormat kCanvasFormat = WGPUTextureFormat_RGBA16Float;
 constexpr WGPUTextureFormat kTargetFormat = WGPUTextureFormat_RGBA8Unorm;
 constexpr double kInitTimeoutMs = 15000.0;
 constexpr uint64_t kUniformSize = 16;
+constexpr uint64_t kHdrUniformSize = 32;  // WGSL HdrParams: 5 f32 + vec3f padding
 
 const char kDrawShader[] = R"WGSL(
 struct Globals {
@@ -79,9 +90,39 @@ fn fs_main(vin: VertexOut) -> @location(0) vec4f {
 }
 )WGSL";
 
+// HDR boost, ported from Build_Release/hdr-poc-shader.js (HDR_SHADER). Input and output are
+// sRGB-encoded; linear_to_srgb is unclamped on top so values above 1.0 survive into rgba16float.
 const char kBlitShader[] = R"WGSL(
+struct HdrParams {
+  strength: f32,
+  threshold: f32,
+  saturation: f32,
+  enabled: f32,
+  bloom: f32,
+  pad0: f32,
+  pad1: f32,
+  pad2: f32,
+};
+
 @group(0) @binding(0) var srcTex: texture_2d<f32>;
 @group(0) @binding(1) var srcSampler: sampler;
+@group(0) @binding(2) var<uniform> hdr: HdrParams;
+@group(0) @binding(3) var bloomTex: texture_2d<f32>;
+@group(0) @binding(4) var bloomSampler: sampler;
+
+fn srgb_to_linear(c: vec3f) -> vec3f {
+  let x = max(c, vec3f(0.0));
+  let lo = x / 12.92;
+  let hi = pow((x + vec3f(0.055)) / 1.055, vec3f(2.4));
+  return select(hi, lo, x <= vec3f(0.04045));
+}
+
+fn linear_to_srgb(c: vec3f) -> vec3f {
+  let x = max(c, vec3f(0.0));
+  let lo = x * 12.92;
+  let hi = 1.055 * pow(x, vec3f(1.0 / 2.4)) - vec3f(0.055);
+  return select(hi, lo, x <= vec3f(0.0031308));
+}
 
 struct BlitOut {
   @builtin(position) clip: vec4f,
@@ -103,7 +144,35 @@ fn vs_blit(@builtin(vertex_index) vi: u32) -> BlitOut {
 
 @fragment
 fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
-  return textureSampleLevel(srcTex, srcSampler, bin.uv, 0.0);
+  // Sample before any branch so the sample stays in uniform control flow.
+  let texel = textureSampleLevel(srcTex, srcSampler, bin.uv, 0.0);
+  let glow = textureSampleLevel(bloomTex, bloomSampler, bin.uv, 0.0).rgb;
+  // Disabled: return the texel untouched (bit-identical to the SDR blit).
+  if (hdr.enabled < 0.5) {
+    return texel;
+  }
+
+  var lin = srgb_to_linear(texel.rgb);
+
+  let maxc = max(lin.r, max(lin.g, lin.b));
+  let minc = min(lin.r, min(lin.g, lin.b));
+
+  // smoothstep is undefined when edge0 >= edge1, so keep the threshold below 1.
+  let th = min(hdr.threshold, 0.999);
+  let mask = smoothstep(th, 1.0, maxc);
+
+  // Chroma in [0,1]: 0 for neutral grey/white, 1 for fully saturated.
+  // Neutral gets half the boost, saturated warm colours get the full boost.
+  let chroma = (maxc - minc) / max(maxc, 1e-4);
+  let chroma_w = mix(0.5, 1.0, clamp(chroma, 0.0, 1.0));
+
+  lin = lin * (1.0 + hdr.strength * mask * chroma_w);
+
+  let luma = dot(lin, vec3f(0.2126, 0.7152, 0.0722));
+  lin = mix(vec3f(luma), lin, hdr.saturation);
+  lin = max(lin + glow * hdr.bloom, vec3f(0.0));
+
+  return vec4f(linear_to_srgb(lin), texel.a);
 }
 )WGSL";
 
@@ -239,6 +308,7 @@ struct WebGPUBackendState {
 
     WGPUBindGroupLayout uniformLayout = nullptr;
     WGPUBindGroupLayout texLayout = nullptr;
+    WGPUBindGroupLayout blitLayout = nullptr;  // group 0 of the blit: draw target, sampler, HDR params
     WGPUSampler sampler = nullptr;
     WGPUPipelineLayout drawPipelineLayout = nullptr;
     WGPUPipelineLayout blitPipelineLayout = nullptr;
@@ -247,6 +317,16 @@ struct WebGPUBackendState {
 
     WGPUBuffer uniformBuffer = nullptr;
     WGPUBindGroup uniformBindGroup = nullptr;
+    WGPUBuffer hdrBuffer = nullptr;  // HdrParams for fs_blit, kHdrUniformSize bytes
+
+    // HDR boost settings (see SetHdrParams). Defaults match the POC tuning.
+    float hdrStrength = 2.0f;
+    float hdrThreshold = 0.55f;
+    float hdrSaturation = 1.15f;
+    bool hdrEnabled = true;
+    float bloomIntensity = 0.5f;  // 0 disables the glow contribution
+    WebGPUBloom bloom;
+    bool bloomOk = false;
     WGPUBuffer vertexBuffer = nullptr;
     uint64_t vertexCapacity = 0;
 
@@ -361,14 +441,26 @@ struct WebGPUBackendState {
         targetView = wgpuTextureCreateView(target, nullptr);
         if (!targetView) return false;
 
-        WGPUBindGroupEntry entries[2] = {};
+        if (bloomOk) bloom.Resize(width, height);
+        WGPUTextureView bloomView = bloomOk ? bloom.GetBloomView() : nullptr;
+        if (!bloomView) return false;
+
+        WGPUBindGroupEntry entries[5] = {};
         entries[0].binding = 0;
         entries[0].textureView = targetView;
         entries[1].binding = 1;
         entries[1].sampler = sampler;
+        entries[2].binding = 2;
+        entries[2].buffer = hdrBuffer;
+        entries[2].offset = 0;
+        entries[2].size = kHdrUniformSize;
+        entries[3].binding = 3;
+        entries[3].textureView = bloomView;
+        entries[4].binding = 4;
+        entries[4].sampler = bloom.GetSampler();
         WGPUBindGroupDescriptor bd = {};
-        bd.layout = texLayout;
-        bd.entryCount = 2;
+        bd.layout = blitLayout;
+        bd.entryCount = 5;
         bd.entries = entries;
         blitBindGroup = wgpuDeviceCreateBindGroup(device, &bd);
         return blitBindGroup != nullptr;
@@ -485,7 +577,33 @@ struct WebGPUBackendState {
         tld.entryCount = 2;
         tld.entries = texEntries;
         texLayout = wgpuDeviceCreateBindGroupLayout(device, &tld);
-        if (!uniformLayout || !texLayout) return false;
+
+        WGPUBindGroupLayoutEntry blitEntries[5] = {};
+        blitEntries[0].binding = 0;
+        blitEntries[0].visibility = WGPUShaderStage_Fragment;
+        blitEntries[0].texture.sampleType = WGPUTextureSampleType_Float;
+        blitEntries[0].texture.viewDimension = WGPUTextureViewDimension_2D;
+        blitEntries[0].texture.multisampled = WGPU_FALSE;
+        blitEntries[1].binding = 1;
+        blitEntries[1].visibility = WGPUShaderStage_Fragment;
+        blitEntries[1].sampler.type = WGPUSamplerBindingType_Filtering;
+        blitEntries[2].binding = 2;
+        blitEntries[2].visibility = WGPUShaderStage_Fragment;
+        blitEntries[2].buffer.type = WGPUBufferBindingType_Uniform;
+        blitEntries[2].buffer.minBindingSize = kHdrUniformSize;
+        blitEntries[3].binding = 3;
+        blitEntries[3].visibility = WGPUShaderStage_Fragment;
+        blitEntries[3].texture.sampleType = WGPUTextureSampleType_Float;
+        blitEntries[3].texture.viewDimension = WGPUTextureViewDimension_2D;
+        blitEntries[3].texture.multisampled = WGPU_FALSE;
+        blitEntries[4].binding = 4;
+        blitEntries[4].visibility = WGPUShaderStage_Fragment;
+        blitEntries[4].sampler.type = WGPUSamplerBindingType_Filtering;
+        WGPUBindGroupLayoutDescriptor bld = {};
+        bld.entryCount = 5;
+        bld.entries = blitEntries;
+        blitLayout = wgpuDeviceCreateBindGroupLayout(device, &bld);
+        if (!uniformLayout || !texLayout || !blitLayout) return false;
 
         WGPUSamplerDescriptor sd = {};
         sd.label = SV("openclaw-nearest");
@@ -509,7 +627,7 @@ struct WebGPUBackendState {
 
         WGPUPipelineLayoutDescriptor bpld = {};
         bpld.bindGroupLayoutCount = 1;
-        bpld.bindGroupLayouts = &texLayout;
+        bpld.bindGroupLayouts = &blitLayout;
         blitPipelineLayout = wgpuDeviceCreatePipelineLayout(device, &bpld);
         if (!drawPipelineLayout || !blitPipelineLayout) return false;
 
@@ -630,13 +748,22 @@ struct WebGPUBackendState {
         bd.entryCount = 1;
         bd.entries = &entry;
         uniformBindGroup = wgpuDeviceCreateBindGroup(device, &bd);
-        return uniformBindGroup != nullptr;
+        if (!uniformBindGroup) return false;
+
+        WGPUBufferDescriptor hbd = {};
+        hbd.usage = static_cast<WGPUBufferUsage>(WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst);
+        hbd.size = kHdrUniformSize;
+        hdrBuffer = wgpuDeviceCreateBuffer(device, &hbd);
+        return hdrBuffer != nullptr;
     }
 
     void ReleaseDevice() {
         ReleaseFrameTargets();
+        bloom.Shutdown();
+        bloomOk = false;
         if (uniformBindGroup) wgpuBindGroupRelease(uniformBindGroup), uniformBindGroup = nullptr;
         if (uniformBuffer) wgpuBufferRelease(uniformBuffer), uniformBuffer = nullptr;
+        if (hdrBuffer) wgpuBufferRelease(hdrBuffer), hdrBuffer = nullptr;
         if (vertexBuffer) wgpuBufferRelease(vertexBuffer), vertexBuffer = nullptr;
         vertexCapacity = 0;
         if (blitPipeline) wgpuRenderPipelineRelease(blitPipeline), blitPipeline = nullptr;
@@ -646,6 +773,7 @@ struct WebGPUBackendState {
         if (blitPipelineLayout) wgpuPipelineLayoutRelease(blitPipelineLayout), blitPipelineLayout = nullptr;
         if (drawPipelineLayout) wgpuPipelineLayoutRelease(drawPipelineLayout), drawPipelineLayout = nullptr;
         if (sampler) wgpuSamplerRelease(sampler), sampler = nullptr;
+        if (blitLayout) wgpuBindGroupLayoutRelease(blitLayout), blitLayout = nullptr;
         if (texLayout) wgpuBindGroupLayoutRelease(texLayout), texLayout = nullptr;
         if (uniformLayout) wgpuBindGroupLayoutRelease(uniformLayout), uniformLayout = nullptr;
         if (queue) wgpuQueueRelease(queue), queue = nullptr;
@@ -747,6 +875,14 @@ struct WebGPUBackendState {
         if (!pass) beginPass();  // empty frame, or a trailing Clear
         endPass();
 
+        // Glow: reads the draw target, writes its own half-res texture that the blit adds on top.
+        const bool glowOn = bloomOk && hdrEnabled && bloomIntensity > 0.0f;
+        if (glowOn) bloom.Encode(encoder, targetView);
+
+        const float hdrUniform[8] = {hdrStrength, hdrThreshold, hdrSaturation, hdrEnabled ? 1.0f : 0.0f,
+                                     glowOn ? bloomIntensity : 0.0f, 0.0f, 0.0f, 0.0f};
+        wgpuQueueWriteBuffer(queue, hdrBuffer, 0, hdrUniform, sizeof(hdrUniform));
+
         WGPURenderPassColorAttachment blitAttachment = {};
         blitAttachment.view = canvasView;
         blitAttachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
@@ -810,6 +946,23 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
     s.ResetDefaultViewport();
     s.errorCount = 0;
     s.deviceLost = false;
+
+    // HDR overrides from the page URL. A missing or non-numeric value keeps the current setting.
+    // ?hdr=0 turns the boost off; any other number turns it on.
+    {
+        const double flag = js_HdrQueryNumber("hdr");
+        const double strength = js_HdrQueryNumber("hdrstrength");
+        const double threshold = js_HdrQueryNumber("hdrthreshold");
+        const double saturation = js_HdrQueryNumber("hdrsat");
+        const double bloomFlag = js_HdrQueryNumber("bloom");
+        const double bloomInt = js_HdrQueryNumber("bloomintensity");
+        if (!std::isnan(bloomInt)) s.bloomIntensity = std::max(0.0f, static_cast<float>(bloomInt));
+        if (!std::isnan(bloomFlag) && bloomFlag == 0.0) s.bloomIntensity = 0.0f;
+        SetHdrParams(std::isnan(strength) ? s.hdrStrength : static_cast<float>(strength),
+                     std::isnan(threshold) ? s.hdrThreshold : static_cast<float>(threshold),
+                     std::isnan(saturation) ? s.hdrSaturation : static_cast<float>(saturation),
+                     std::isnan(flag) ? s.hdrEnabled : (flag != 0.0));
+    }
 
     s.instance = wgpuCreateInstance(nullptr);
     if (!s.instance) {
@@ -893,7 +1046,25 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
     }
     s.ConfigureSurface();
 
-    if (!s.CreatePipelines() || !s.CreateUniforms() || !s.CreateFrameTargets()) {
+    wgpuDevicePushErrorScope(s.device, WGPUErrorFilter_Validation);
+    s.bloomOk = s.bloom.Init(s.device, s.queue, WGPUTextureFormat_RGBA16Float);
+    if (!s.bloomOk) fprintf(stderr, "WebGPU backend: bloom init failed, glow disabled\n");
+    const bool resourcesOk = s.bloomOk && s.CreatePipelines() && s.CreateUniforms() && s.CreateFrameTargets();
+    {
+        bool scopeDone = false;
+        WGPUPopErrorScopeCallbackInfo popInfo = {};
+        popInfo.mode = WGPUCallbackMode_AllowSpontaneous;
+        popInfo.userdata1 = &scopeDone;
+        popInfo.callback = [](WGPUPopErrorScopeStatus, WGPUErrorType type, WGPUStringView message, void* u1, void*) {
+            if (type != WGPUErrorType_NoError) {
+                fprintf(stderr, "WebGPU backend: init validation error: %s\n", ToStd(message).c_str());
+            }
+            *static_cast<bool*>(u1) = true;
+        };
+        wgpuDevicePopErrorScope(s.device, popInfo);
+        s.WaitUntil([&] { return scopeDone; });
+    }
+    if (!resourcesOk) {
         fprintf(stderr, "WebGPU backend: resource creation failed\n");
         Shutdown();
         return false;
@@ -969,6 +1140,14 @@ void WebGPURenderBackend::Present() {
     s.ops.clear();
     s.verts.clear();
     s.graveyard.clear();
+}
+
+void WebGPURenderBackend::SetHdrParams(float strength, float threshold, float saturation, bool enabled) {
+    Impl& s = *m_impl;
+    s.hdrStrength = std::max(0.0f, strength);
+    s.hdrThreshold = std::clamp(threshold, 0.0f, 0.999f);  // smoothstep needs edge0 < edge1 = 1
+    s.hdrSaturation = std::max(0.0f, saturation);
+    s.hdrEnabled = enabled;
 }
 
 void WebGPURenderBackend::SetScale(float sx, float sy) {

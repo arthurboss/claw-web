@@ -4,7 +4,7 @@
 // float32 scale applied to int rects, floored int viewports, nearest sampling, texture
 // colour and alpha mods captured per draw, BLEND as SRC_ALPHA / ONE_MINUS_SRC_ALPHA, and
 // SDL_RenderCopy source clipping. Drawing goes to an rgba8unorm target, then Present copies it
-// to an rgba16float canvas (sRGB, extended tone mapping) without any transfer function.
+// to an rgba16float canvas (sRGB, extended tone mapping) with an optional HDR colour boost.
 //
 // Init() must run in an ASYNCIFY build (it waits for the adapter and device with emscripten_sleep).
 // The game links with -sASYNCIFY already. Init returns false when WebGPU or the canvas is missing.
@@ -53,6 +53,12 @@ public:
     // Debug overlay. Not bit-identical to SDL2_gfx (which draws through SDL_RenderDrawLine/Point).
     void PolygonOutline(const int16_t* xs, const int16_t* ys, int n, RBColor c) override;
     void CircleOutline(int cx, int cy, int radius, RBColor c) override;
+
+    // HDR colour boost applied in the final blit to the rgba16float canvas. Defaults: strength 2.0,
+    // threshold 0.55, saturation 1.15, enabled. Init() first reads ?hdr=0 (disable), ?hdrstrength=,
+    // ?hdrthreshold= and ?hdrsat= from the page URL; a call here overrides that. enabled=false makes
+    // the blit output bit-identical to the SDR path.
+    void SetHdrParams(float strength, float threshold, float saturation, bool enabled);
 
     // Number of WebGPU errors and device losses reported since Init. Zero means clean.
     int ErrorCount() const;
