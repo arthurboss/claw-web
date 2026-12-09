@@ -9,7 +9,7 @@ const STYLE_ID = 'hdr-ui-ui-style';
 const CSS = `
 .hdr-ui-panel {
   position: absolute;
-  top: 6px;
+  bottom: 6px;
   left: 6px;
   z-index: 2147483000;
   box-sizing: border-box;
