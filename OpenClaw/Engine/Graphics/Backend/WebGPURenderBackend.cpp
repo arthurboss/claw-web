@@ -92,7 +92,7 @@ fn vs_main(vin: VertexIn) -> VertexOut {
 
 struct FragOut {
   @location(0) color: vec4f,
-  @location(1) mask: vec4f,  // r: 1 = HDR applies, 0 = UI text (kept SDR); blended like colour
+  @location(1) mask: vec4f,  // r: 1 = HDR applies, 0 = UI text; g: lit sprite; b: character; blended like colour
 };
 
 @fragment
@@ -110,19 +110,19 @@ fn fs_text(vin: VertexOut) -> FragOut {
 @fragment
 fn fs_char(vin: VertexOut) -> FragOut {
   let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
-  return FragOut(c, vec4f(1.0, 0.5, 0.0, c.a));
+  return FragOut(c, vec4f(1.0, 0.0, 1.0, c.a));
 }
 
 @fragment
 fn fs_glow(vin: VertexOut) -> FragOut {
   let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
-  return FragOut(c, vec4f(1.0, 0.25, 0.0, c.a));
+  return FragOut(c, vec4f(1.0, 1.0, 0.0, c.a));
 }
 
 @fragment
 fn fs_magic(vin: VertexOut) -> FragOut {
   let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
-  return FragOut(c, vec4f(1.0, 1.0, 0.0, c.a));
+  return FragOut(c, vec4f(1.0, 1.0, 1.0, c.a));
 }
 )WGSL";
 
@@ -176,11 +176,6 @@ fn ign(p: vec2f) -> f32 {
   return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715))));
 }
 
-// 1 when g is within a class band centred on c, 0 elsewhere (class values are 0.25 apart).
-fn band(g: f32, c: f32) -> f32 {
-  return smoothstep(c - 0.13, c - 0.05, g) * (1.0 - smoothstep(c + 0.05, c + 0.13, g));
-}
-
 struct BlitOut {
   @builtin(position) clip: vec4f,
   @location(0) uv: vec2f,
@@ -231,16 +226,16 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // UI text (mask 0) gets a lower ceiling and less glow, so lettering does not blow out.
   let mk = textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0);
   let m = mk.r;
-  // Sprite class in g: 0.25 = glows (treasure, fire, lights), 0.5 = character, 1 = magic.
-  let glowW = band(mk.g, 0.25);
-  let charW = band(mk.g, 0.5);
-  let magicW = smoothstep(0.75, 0.9, mk.g);
-  // Characters (player, enemies) get a gentle boost with a low ceiling: bright whites on them (plumes,
-  // collars) otherwise read as glow.
+  // Sprite flags: g = lit sprite (treasure, fire, lights), b = character, g and b together = magic.
+  let magicW = min(mk.g, mk.b);
+  let glowW = mk.g - magicW;
+  let charW = mk.b - magicW;
+  // Characters (player, enemies) get no boost at all: bright whites on them (plumes, collars) otherwise
+  // read as glow.
   let peak = mix(mix(max(hdr.textScale, 1.0), kPeak, m), 1.4, charW);
   // Extra warm emphasis only on bright warm pixels (flames, gold), never on UI text or dim backgrounds.
   let warmBoost = warm * smoothstep(0.4, 0.9, maxc) * m;
-  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + warmBoost) * mix(0.3, 1.0, m) * mix(1.0, 0.3, charW);
+  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + warmBoost + 1.5 * glowW * warm) * mix(0.3, 1.0, m) * (1.0 - charW);
   gain = max(1.0, softcap(maxc * gain, peak) / max(maxc, 1e-4));
   lin = lin * gain;
 
@@ -269,7 +264,7 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
       let o = vec2f(cos(ang), sin(ang)) * rad * px;
       let sm = textureSampleLevel(maskTex, srcSampler, bin.uv + o, 0.0);
       rmin = min(rmin, sm.r);
-      lnear = max(lnear, max(band(sm.g, 0.25), smoothstep(0.75, 0.9, sm.g)));
+      lnear = max(lnear, sm.g);
     }
     near = max(near, (1.0 - rmin) * wgt);
     litNear = max(litNear, lnear * wgt);
@@ -290,7 +285,7 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Bright letter fill of menu text lights up too (kept inside the letters by glowMask).
   let lit = max(max(litSelf, litNear * 0.85), fill * 0.8);
   // Characters (player and enemies) never glow, even next to a light.
-  var glowScale = lit * mix(0.8, 2.0, worthy) * (1.0 - charW) * mix(1.0, 1.5, magicW);
+  var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charW) * mix(1.0, 1.5, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
@@ -465,7 +460,7 @@ struct WebGPUBackendState {
 
     WGPUTexture target = nullptr;      // rgba16float, draw target, same size as the canvas
     WGPUTextureView targetView = nullptr;
-    WGPUTexture maskTex = nullptr;     // rg8unorm; r: 1 = apply HDR, 0 = UI text; g: sprite class (0 normal, 0.25 glows, 0.5 character, 1 magic)
+    WGPUTexture maskTex = nullptr;     // rgba8unorm flags, blended like colour so soft edges stay partial: r 1 = apply HDR / 0 = UI text, g = lit sprite, b = character (g and b together = magic)
     WGPUTextureView maskView = nullptr;
     WGPUBindGroup blitBindGroup = nullptr;
 
@@ -582,7 +577,7 @@ struct WebGPUBackendState {
 
         WGPUTextureDescriptor md = td;
         md.label = SV("openclaw-hdr-mask");
-        md.format = WGPUTextureFormat_RG8Unorm;
+        md.format = WGPUTextureFormat_RGBA8Unorm;
         maskTex = wgpuDeviceCreateTexture(device, &md);
         if (!maskTex) return false;
         maskView = wgpuTextureCreateView(maskTex, nullptr);
@@ -833,7 +828,7 @@ struct WebGPUBackendState {
             cts[0].format = kTargetFormat;
             cts[0].blend = (i & 1) ? &alphaBlend : nullptr;
             cts[0].writeMask = WGPUColorWriteMask_All;
-            cts[1].format = WGPUTextureFormat_RG8Unorm;
+            cts[1].format = WGPUTextureFormat_RGBA8Unorm;
             cts[1].blend = (i & 1) ? &alphaBlend : nullptr;
             cts[1].writeMask = WGPUColorWriteMask_All;
 
