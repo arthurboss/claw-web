@@ -76,6 +76,7 @@ const SLIDERS = [
   { key: 'threshold', label: 'threshold', min: 0, max: 0.95, step: 0.01, decimals: 2 },
   { key: 'saturation', label: 'saturation', min: 0.8, max: 1.6, step: 0.01, decimals: 2 },
   { key: 'bloom', label: 'glow', min: 0, max: 2, step: 0.05, decimals: 2 },
+  { key: 'text', label: 'text HDR', min: 0, max: 1, step: 0.05, decimals: 2 },
 ];
 
 function injectStyles() {
@@ -93,7 +94,7 @@ function el(tag, className, text) {
   return node;
 }
 
-export function createHdrControls(parentElement, params, onChange) {
+export function createHdrControls(parentElement, params, onChange, defaults) {
   injectStyles();
 
   // The panel is absolutely positioned, so the parent must be a containing block.
@@ -109,7 +110,11 @@ export function createHdrControls(parentElement, params, onChange) {
   const collapseBtn = el('button', 'hdr-ui-btn', '-');
   collapseBtn.type = 'button';
   collapseBtn.title = 'Collapse / expand';
-  head.append(title, collapseBtn);
+  const resetBtn = el('button', 'hdr-ui-btn', 'reset');
+  resetBtn.type = 'button';
+  resetBtn.title = 'Restore default HDR settings';
+  resetBtn.hidden = !defaults;
+  head.append(title, resetBtn, collapseBtn);
 
   const body = el('div', 'hdr-ui-body');
 
@@ -179,6 +184,14 @@ export function createHdrControls(parentElement, params, onChange) {
       entry.input.blur();
     });
   }
+
+  // Reset: restore the defaults, refresh the controls, notify.
+  resetBtn.addEventListener('click', () => {
+    Object.assign(params, defaults);
+    syncControls();
+    onChange();
+    resetBtn.blur();
+  });
 
   // Collapse / expand.
   collapseBtn.addEventListener('click', () => {

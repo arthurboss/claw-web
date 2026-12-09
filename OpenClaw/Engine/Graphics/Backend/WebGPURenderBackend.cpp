@@ -36,6 +36,7 @@
 #include <unordered_map>
 #include <vector>
 
+
 // Numeric page URL query value (window.location.search). NaN when the key is absent or not a number.
 // Defined at file scope: EM_JS inside an anonymous namespace left the wasm import without a JS body.
 EM_JS(double, js_HdrQueryNumber, (const char* key), {
@@ -84,9 +85,21 @@ fn vs_main(vin: VertexIn) -> VertexOut {
   return vout;
 }
 
+struct FragOut {
+  @location(0) color: vec4f,
+  @location(1) mask: vec4f,  // r: 1 = HDR applies, 0 = UI text (kept SDR); blended like colour
+};
+
 @fragment
-fn fs_main(vin: VertexOut) -> @location(0) vec4f {
-  return textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
+fn fs_main(vin: VertexOut) -> FragOut {
+  let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
+  return FragOut(c, vec4f(1.0, 1.0, 1.0, c.a));
+}
+
+@fragment
+fn fs_text(vin: VertexOut) -> FragOut {
+  let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
+  return FragOut(c, vec4f(0.0, 0.0, 0.0, c.a));
 }
 )WGSL";
 
@@ -99,7 +112,7 @@ struct HdrParams {
   saturation: f32,
   enabled: f32,
   bloom: f32,
-  pad0: f32,
+  textScale: f32,  // share of the HDR effect kept on UI text (mask 0)
   pad1: f32,
   pad2: f32,
 };
@@ -109,6 +122,7 @@ struct HdrParams {
 @group(0) @binding(2) var<uniform> hdr: HdrParams;
 @group(0) @binding(3) var bloomTex: texture_2d<f32>;
 @group(0) @binding(4) var bloomSampler: sampler;
+@group(0) @binding(5) var maskTex: texture_2d<f32>;
 
 fn srgb_to_linear(c: vec3f) -> vec3f {
   let x = max(c, vec3f(0.0));
@@ -172,7 +186,8 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   lin = mix(vec3f(luma), lin, hdr.saturation);
   lin = max(lin + glow * hdr.bloom, vec3f(0.0));
 
-  return vec4f(linear_to_srgb(lin), texel.a);
+  let m = mix(hdr.textScale, 1.0, textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0).r);
+  return vec4f(mix(texel.rgb, linear_to_srgb(lin), m), texel.a);
 }
 )WGSL";
 
@@ -237,6 +252,7 @@ struct Op {
     RBColor clear{0, 0, 0, 255};
     const TextureEntry* tex = nullptr;  // owned by m_textures or m_graveyard until Present ends
     bool alphaBlend = false;
+    bool text = false;  // UI text: written to the mask as 0
     uint32_t first = 0;
     uint32_t count = 0;
     Viewport vp{0, 0, 0, 0};
@@ -312,7 +328,7 @@ struct WebGPUBackendState {
     WGPUSampler sampler = nullptr;
     WGPUPipelineLayout drawPipelineLayout = nullptr;
     WGPUPipelineLayout blitPipelineLayout = nullptr;
-    WGPURenderPipeline drawPipelines[2] = {nullptr, nullptr};  // [0] blend none, [1] blend alpha
+    WGPURenderPipeline drawPipelines[4] = {nullptr, nullptr, nullptr, nullptr};  // [text*2 + alpha]
     WGPURenderPipeline blitPipeline = nullptr;
 
     WGPUBuffer uniformBuffer = nullptr;
@@ -324,7 +340,9 @@ struct WebGPUBackendState {
     float hdrThreshold = 0.55f;
     float hdrSaturation = 1.15f;
     bool hdrEnabled = true;
-    float bloomIntensity = 0.5f;  // 0 disables the glow contribution
+    bool textDraw = false;  // set by SetTextDraw, copied into each queued op
+    float bloomIntensity = 0.5f;
+    float textScale = 0.4f;  // HDR strength on UI text relative to the rest  // 0 disables the glow contribution
     WebGPUBloom bloom;
     bool bloomOk = false;
     WGPUBuffer vertexBuffer = nullptr;
@@ -332,6 +350,8 @@ struct WebGPUBackendState {
 
     WGPUTexture target = nullptr;      // rgba8unorm, draw target, same size as the canvas
     WGPUTextureView targetView = nullptr;
+    WGPUTexture maskTex = nullptr;     // r8unorm, 1 = apply HDR, 0 = UI text
+    WGPUTextureView maskView = nullptr;
     WGPUBindGroup blitBindGroup = nullptr;
 
     std::unique_ptr<TextureEntry> solid;  // 1x1 white, used by FillRect
@@ -406,7 +426,7 @@ struct WebGPUBackendState {
 
         if (!ops.empty()) {
             Op& last = ops.back();
-            if (!last.isClear && last.tex == tex && last.alphaBlend == alphaBlend && last.vp == vp &&
+            if (!last.isClear && last.tex == tex && last.alphaBlend == alphaBlend && last.text == textDraw && last.vp == vp &&
                 last.first + last.count == first) {
                 last.count += 6;
                 return;
@@ -415,6 +435,7 @@ struct WebGPUBackendState {
         Op op;
         op.tex = tex;
         op.alphaBlend = alphaBlend;
+        op.text = textDraw;
         op.first = first;
         op.count = 6;
         op.vp = vp;
@@ -423,6 +444,8 @@ struct WebGPUBackendState {
 
     void ReleaseFrameTargets() {
         if (blitBindGroup) wgpuBindGroupRelease(blitBindGroup), blitBindGroup = nullptr;
+        if (maskView) wgpuTextureViewRelease(maskView), maskView = nullptr;
+        if (maskTex) wgpuTextureRelease(maskTex), maskTex = nullptr;
         if (targetView) wgpuTextureViewRelease(targetView), targetView = nullptr;
         if (target) wgpuTextureRelease(target), target = nullptr;
     }
@@ -441,11 +464,19 @@ struct WebGPUBackendState {
         targetView = wgpuTextureCreateView(target, nullptr);
         if (!targetView) return false;
 
+        WGPUTextureDescriptor md = td;
+        md.label = SV("openclaw-hdr-mask");
+        md.format = WGPUTextureFormat_R8Unorm;
+        maskTex = wgpuDeviceCreateTexture(device, &md);
+        if (!maskTex) return false;
+        maskView = wgpuTextureCreateView(maskTex, nullptr);
+        if (!maskView) return false;
+
         if (bloomOk) bloom.Resize(width, height);
         WGPUTextureView bloomView = bloomOk ? bloom.GetBloomView() : nullptr;
         if (!bloomView) return false;
 
-        WGPUBindGroupEntry entries[5] = {};
+        WGPUBindGroupEntry entries[6] = {};
         entries[0].binding = 0;
         entries[0].textureView = targetView;
         entries[1].binding = 1;
@@ -458,9 +489,11 @@ struct WebGPUBackendState {
         entries[3].textureView = bloomView;
         entries[4].binding = 4;
         entries[4].sampler = bloom.GetSampler();
+        entries[5].binding = 5;
+        entries[5].textureView = maskView;
         WGPUBindGroupDescriptor bd = {};
         bd.layout = blitLayout;
-        bd.entryCount = 5;
+        bd.entryCount = 6;
         bd.entries = entries;
         blitBindGroup = wgpuDeviceCreateBindGroup(device, &bd);
         return blitBindGroup != nullptr;
@@ -578,7 +611,7 @@ struct WebGPUBackendState {
         tld.entries = texEntries;
         texLayout = wgpuDeviceCreateBindGroupLayout(device, &tld);
 
-        WGPUBindGroupLayoutEntry blitEntries[5] = {};
+        WGPUBindGroupLayoutEntry blitEntries[6] = {};
         blitEntries[0].binding = 0;
         blitEntries[0].visibility = WGPUShaderStage_Fragment;
         blitEntries[0].texture.sampleType = WGPUTextureSampleType_Float;
@@ -599,8 +632,13 @@ struct WebGPUBackendState {
         blitEntries[4].binding = 4;
         blitEntries[4].visibility = WGPUShaderStage_Fragment;
         blitEntries[4].sampler.type = WGPUSamplerBindingType_Filtering;
+        blitEntries[5].binding = 5;
+        blitEntries[5].visibility = WGPUShaderStage_Fragment;
+        blitEntries[5].texture.sampleType = WGPUTextureSampleType_Float;
+        blitEntries[5].texture.viewDimension = WGPUTextureViewDimension_2D;
+        blitEntries[5].texture.multisampled = WGPU_FALSE;
         WGPUBindGroupLayoutDescriptor bld = {};
-        bld.entryCount = 5;
+        bld.entryCount = 6;
         bld.entries = blitEntries;
         blitLayout = wgpuDeviceCreateBindGroupLayout(device, &bld);
         if (!uniformLayout || !texLayout || !blitLayout) return false;
@@ -674,17 +712,20 @@ struct WebGPUBackendState {
         alphaBlend.alpha.srcFactor = WGPUBlendFactor_One;
         alphaBlend.alpha.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
 
-        for (int i = 0; i < 2; ++i) {
-            WGPUColorTargetState ct = {};
-            ct.format = kTargetFormat;
-            ct.blend = (i == 1) ? &alphaBlend : nullptr;
-            ct.writeMask = WGPUColorWriteMask_All;
+        for (int i = 0; i < 4; ++i) {
+            WGPUColorTargetState cts[2] = {};
+            cts[0].format = kTargetFormat;
+            cts[0].blend = (i & 1) ? &alphaBlend : nullptr;
+            cts[0].writeMask = WGPUColorWriteMask_All;
+            cts[1].format = WGPUTextureFormat_R8Unorm;
+            cts[1].blend = (i & 1) ? &alphaBlend : nullptr;
+            cts[1].writeMask = WGPUColorWriteMask_All;
 
             WGPUFragmentState fs = {};
             fs.module = drawModule;
-            fs.entryPoint = SV("fs_main");
-            fs.targetCount = 1;
-            fs.targets = &ct;
+            fs.entryPoint = SV((i & 2) ? "fs_text" : "fs_main");
+            fs.targetCount = 2;
+            fs.targets = cts;
 
             WGPURenderPipelineDescriptor pd = {};
             pd.layout = drawPipelineLayout;
@@ -822,7 +863,13 @@ struct WebGPUBackendState {
         int currentPipeline = -1;
 
         auto beginPass = [&]() {
-            WGPURenderPassColorAttachment attachment = {};
+            WGPURenderPassColorAttachment attachments[2] = {};
+            WGPURenderPassColorAttachment& attachment = attachments[0];
+            attachments[1].view = maskView;
+            attachments[1].depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+            attachments[1].loadOp = WGPULoadOp_Clear;
+            attachments[1].storeOp = WGPUStoreOp_Store;
+            attachments[1].clearValue = WGPUColor{1.0, 1.0, 1.0, 1.0};
             attachment.view = targetView;
             attachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
             attachment.loadOp = WGPULoadOp_Clear;
@@ -830,8 +877,8 @@ struct WebGPUBackendState {
             attachment.clearValue = WGPUColor{pendingClear.r / 255.0, pendingClear.g / 255.0,
                                               pendingClear.b / 255.0, pendingClear.a / 255.0};
             WGPURenderPassDescriptor passDesc = {};
-            passDesc.colorAttachmentCount = 1;
-            passDesc.colorAttachments = &attachment;
+            passDesc.colorAttachmentCount = 2;
+            passDesc.colorAttachments = attachments;
             pass = wgpuCommandEncoderBeginRenderPass(encoder, &passDesc);
             wgpuRenderPassEncoderSetBindGroup(pass, 0, uniformBindGroup, 0, nullptr);
             if (vertexBuffer && vertexBytes > 0) {
@@ -864,7 +911,7 @@ struct WebGPUBackendState {
             if (x1 <= x0 || y1 <= y0) continue;
             wgpuRenderPassEncoderSetScissorRect(pass, static_cast<uint32_t>(x0), static_cast<uint32_t>(y0),
                                                 static_cast<uint32_t>(x1 - x0), static_cast<uint32_t>(y1 - y0));
-            const int want = op.alphaBlend ? 1 : 0;
+            const int want = (op.text ? 2 : 0) + (op.alphaBlend ? 1 : 0);
             if (currentPipeline != want) {
                 wgpuRenderPassEncoderSetPipeline(pass, drawPipelines[want]);
                 currentPipeline = want;
@@ -876,11 +923,12 @@ struct WebGPUBackendState {
         endPass();
 
         // Glow: reads the draw target, writes its own half-res texture that the blit adds on top.
-        const bool glowOn = bloomOk && hdrEnabled && bloomIntensity > 0.0f;
+        const bool hdrOn = hdrEnabled;
+        const bool glowOn = bloomOk && hdrOn && bloomIntensity > 0.0f;
         if (glowOn) bloom.Encode(encoder, targetView);
 
-        const float hdrUniform[8] = {hdrStrength, hdrThreshold, hdrSaturation, hdrEnabled ? 1.0f : 0.0f,
-                                     glowOn ? bloomIntensity : 0.0f, 0.0f, 0.0f, 0.0f};
+        const float hdrUniform[8] = {hdrStrength, hdrThreshold, hdrSaturation, hdrOn ? 1.0f : 0.0f,
+                                     glowOn ? bloomIntensity : 0.0f, textScale, 0.0f, 0.0f};
         wgpuQueueWriteBuffer(queue, hdrBuffer, 0, hdrUniform, sizeof(hdrUniform));
 
         WGPURenderPassColorAttachment blitAttachment = {};
@@ -1155,6 +1203,8 @@ void WebGPURenderBackend::SetHdrParams(float strength, float threshold, float sa
     s.hdrEnabled = enabled;
 }
 
+void WebGPURenderBackend::SetTextDraw(bool isText) { m_impl->textDraw = isText; }
+
 void WebGPURenderBackend::SetScale(float sx, float sy) {
     m_impl->scaleX = sx;
     m_impl->scaleY = sy;
@@ -1355,7 +1405,8 @@ int WebGPURenderBackend::ErrorCount() const { return m_impl->errorCount; }
 // JS controls panel hooks (hdr-controls.js). Both are no-ops without a live WebGPU backend.
 extern "C" {
 
-EMSCRIPTEN_KEEPALIVE void OnJSHdrParams(float strength, float threshold, float saturation, int enabled, float bloom) {
+EMSCRIPTEN_KEEPALIVE void OnJSHdrParams(float strength, float threshold, float saturation, int enabled, float bloom,
+                                        float textScale) {
     Impl* s = g_liveHdrImpl;
     if (!s) return;
     s->hdrStrength = std::max(0.0f, strength);
@@ -1363,9 +1414,10 @@ EMSCRIPTEN_KEEPALIVE void OnJSHdrParams(float strength, float threshold, float s
     s->hdrSaturation = std::max(0.0f, saturation);
     s->hdrEnabled = enabled != 0;
     s->bloomIntensity = std::max(0.0f, bloom);
+    s->textScale = std::clamp(textScale, 0.0f, 1.0f);
 }
 
-// 0 strength, 1 threshold, 2 saturation, 3 enabled, 4 bloom intensity. NaN when WebGPU is not active.
+// 0 strength, 1 threshold, 2 saturation, 3 enabled, 4 bloom intensity, 5 text scale. NaN when WebGPU is not active.
 EMSCRIPTEN_KEEPALIVE double GetJSHdrParam(int index) {
     const Impl* s = g_liveHdrImpl;
     if (!s) return std::nan("");
@@ -1375,6 +1427,7 @@ EMSCRIPTEN_KEEPALIVE double GetJSHdrParam(int index) {
         case 2: return s->hdrSaturation;
         case 3: return s->hdrEnabled ? 1.0 : 0.0;
         case 4: return s->bloomIntensity;
+        case 5: return s->textScale;
         default: return std::nan("");
     }
 }
