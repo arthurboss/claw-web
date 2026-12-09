@@ -222,7 +222,28 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let sat = select(hdr.saturation, min(hdr.saturation, satLimit), hdr.saturation > 1.0);
   lin = mix(vec3f(luma), lin, sat);
   let gwarm = smoothstep(0.35, 0.85, (glow.r - glow.b) / max(glow.r, 1e-4));
-  lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * mix(0.25, 1.0, m), vec3f(0.0));
+  // Glow around menu text: the sprites carry their own baked halo, and bloom spilling onto the
+  // background beside them shows up as a smudge next to that halo. Look for text within a few pixels:
+  // pixels near text get little glow, and the glow moves into the letter fill (bright text pixels).
+  // Rings at 8, 16 and 28 px (bloom spill reaches that far); nearer text suppresses more.
+  let px = 1.0 / vec2f(textureDimensions(maskTex));
+  var near = 0.0;
+  for (var ring = 0; ring < 3; ring = ring + 1) {
+    let rad = select(select(28.0, 16.0, ring == 1), 8.0, ring == 0);
+    let wgt = select(select(0.65, 0.85, ring == 1), 1.0, ring == 0);
+    var rmin = 1.0;
+    for (var k = 0; k < 8; k = k + 1) {
+      let ang = 0.7853982 * f32(k);
+      let o = vec2f(cos(ang), sin(ang)) * rad * px;
+      rmin = min(rmin, textureSampleLevel(maskTex, srcSampler, bin.uv + o, 0.0).r);
+    }
+    near = max(near, (1.0 - rmin) * wgt);
+  }
+  let mnear = min(m, 1.0 - near);
+  // Letter fill: text pixels that are themselves bright. The dim halo around them stays untouched.
+  let fill = (1.0 - m) * smoothstep(0.35, 0.8, maxc);
+  let glowMask = mix(0.12, 1.0, mnear) * (1.0 - fill) + 0.7 * fill;
+  lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
   // gradients once the display quantises. Uncorrelated per channel, and zero-mean so it adds no tint.
