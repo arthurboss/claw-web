@@ -153,6 +153,11 @@ fn linear_to_srgb(c: vec3f) -> vec3f {
   return select(hi, lo, x <= vec3f(0.0031308));
 }
 
+// Interleaved gradient noise in [0,1): cheap, no texture, no visible pattern at pixel scale.
+fn ign(p: vec2f) -> f32 {
+  return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715))));
+}
+
 struct BlitOut {
   @builtin(position) clip: vec4f,
   @location(0) uv: vec2f,
@@ -219,7 +224,14 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let gwarm = smoothstep(0.35, 0.85, (glow.r - glow.b) / max(glow.r, 1e-4));
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * mix(0.25, 1.0, m), vec3f(0.0));
 
-  return vec4f(linear_to_srgb(lin), texel.a);
+  // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
+  // gradients once the display quantises. Uncorrelated per channel, and zero-mean so it adds no tint.
+  let p = bin.clip.xy;
+  let n = vec3f(ign(p) + ign(p + vec2f(17.0, 31.0)) - 1.0,
+                ign(p + vec2f(53.0, 7.0)) + ign(p + vec2f(29.0, 61.0)) - 1.0,
+                ign(p + vec2f(5.0, 43.0)) + ign(p + vec2f(71.0, 13.0)) - 1.0);
+  let enc = linear_to_srgb(lin);
+  return vec4f(max(enc + n / 255.0, vec3f(0.0)), texel.a);
 }
 )WGSL";
 
@@ -369,7 +381,7 @@ struct WebGPUBackendState {
 
     // HDR boost settings (see SetHdrParams). Defaults match the POC tuning.
     float hdrStrength = 2.0f;
-    float hdrThreshold = 0.25f;
+    float hdrThreshold = 0.05f;
     float hdrSaturation = 1.15f;
     bool hdrEnabled = true;
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op

@@ -127,7 +127,7 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 | --- | --- | --- |
 | `?hdr=0` | on | Disables the boost. Any other number enables it. Output is the SDR blit. |
 | `?hdrstrength=<0..6>` | 2.0 | Boost strength. |
-| `?hdrthreshold=<0..0.999>` | 0.25 | Linear max-channel cutoff for the mask. |
+| `?hdrthreshold=<0..0.999>` | 0.05 | Linear max-channel cutoff for the mask. |
 | `?hdrsat=<0..>` | 1.15 | Saturation after the boost. |
 | `?bloom=0` | on | Sets glow intensity to 0. |
 | `?bloomintensity=<0..>` | 0.5 | Glow intensity. |
@@ -149,6 +149,7 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 - **Glow failure path is broken.** `WebGPUBloom` is meant to fall back to the plain blit if it fails to initialise, but `CreateFrameTargets()` returns false when `bloomOk` is false, because the blit bind group needs a glow view. Fix this before relying on the fallback.
 - **Stale comment in `WebGPUBloom.h`.** The header still says glow is "not wired yet" and lists manual integration steps. It is wired. Use `WebGPURenderBackend.cpp` as the reference.
 - **Clamping.** Do not clamp the blit output to 1.0. Values above 1.0 are the feature.
+- **Dither.** After the sRGB encode the shader adds triangular-PDF noise of one 8-bit step (interleaved gradient noise, per channel, zero mean) so boosted gradients do not band once the display quantises. It runs only when HDR is on, so the disabled path stays bit-identical.
 - **Smoothstep edges.** `threshold` must stay below 1.0 (`smoothstep` is undefined otherwise). The C++ side clamps to 0.999.
 - **Uniform size.** Keep `HdrParams` at 32 bytes. Check `kHdrUniformSize` and the `float hdrUniform[8]` upload together.
 - **Draw target format.** Keep the draw target `rgba8unorm`. Changing it to float alters the SDR output and the mask/glow inputs.
