@@ -111,7 +111,7 @@ The glow is only added to the blit output. The draw target is never written, so 
 
 Intensity comes from `HdrParams.bloom` (default 0.5 in the backend). The 16-byte bloom params buffer also has an intensity field, but the blit does not read it, so treat the backend value as the one that matters.
 
-**Text mask.** Glow is applied to text too, but the mask scales the result by `m = mix(textScale, 1.0, mask)`. The default `textScale` is 0.4, so UI text gets 40% of the boost and the glow share. The menu label dimming uses this same control.
+**Text mask.** UI text (menu labels and buttons) is drawn with mask 0. In the blit those pixels get 30% of the boost, no extra warm emphasis, a quarter of the glow, and a lower ceiling: `textScale` is the brightest linear value text may reach (default 1.3, the "text peak" slider). A soft shoulder (`softcap`) eases brightness toward the ceiling above SDR white instead of clipping, so gradients keep their order.
 
 ## 7. Uniform layout
 
@@ -134,7 +134,7 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 | `?renderer=sdl` | WebGPU | Uses the SDL/WebGL2 renderer. Also `?renderer=webgl`. |
 | `?hdrui=0` | panel shown | Hides the live sliders panel. |
 
-**Live panel (default on; `?hdrui=0` hides it). Adjustments persist in `localStorage` (`clawHdrParams`); URL overrides win over saved values.** Sliders for strength, threshold, saturation, glow, and text HDR, plus an HDR toggle and reset. Shift+H toggles HDR, but only while the panel is loaded, because the key handler lives in `hdr-controls.js`. The panel is a no-op on the SDL/WebGL fallback.
+**Live panel (default on; `?hdrui=0` hides it). Adjustments persist in `localStorage` (`clawHdrParams`); URL overrides win over saved values.** Sliders for strength, threshold, saturation, glow, and text peak, plus an HDR toggle and reset. Shift+H toggles HDR, but only while the panel is loaded, because the key handler lives in `hdr-controls.js`. The panel is a no-op on the SDL/WebGL fallback.
 
 **Testing loop:**
 

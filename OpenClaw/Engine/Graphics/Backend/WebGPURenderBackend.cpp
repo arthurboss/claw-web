@@ -117,7 +117,7 @@ struct HdrParams {
   saturation: f32,
   enabled: f32,
   bloom: f32,
-  textScale: f32,  // share of the HDR effect kept on UI text (mask 0)
+  textScale: f32,  // brightest linear value UI text (mask 0) may reach; the rest uses kPeak
   pad1: f32,
   pad2: f32,
 };
@@ -131,6 +131,13 @@ struct HdrParams {
 
 // Linear value the brightest channel may reach (3.0 = about 3x SDR white; display headroom permitting).
 const kPeak: f32 = 3.0;
+
+// Soft shoulder: identity up to SDR white (1.0), then eases toward `p` without ever flattening, so
+// gradients above white keep their ordering instead of clipping to one value.
+fn softcap(x: f32, p: f32) -> f32 {
+  let top = max(p, 1.05);
+  return select(1.0 + (top - 1.0) * (1.0 - exp(-(x - 1.0) / (top - 1.0))), x, x <= 1.0);
+}
 
 fn srgb_to_linear(c: vec3f) -> vec3f {
   let x = max(c, vec3f(0.0));
@@ -193,8 +200,13 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let warm = smoothstep(0.35, 0.85, (lin.r - lin.b) / max(lin.r, 1e-4));
   // One gain for all three channels, so chromaticity (hue) is untouched. The brightest channel is
   // capped at kPeak (linear, 1.0 = SDR white); gain never drops below 1.
-  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + 1.0 * warm);
-  gain = max(1.0, min(gain, kPeak / max(maxc, 1e-4)));
+  // UI text (mask 0) gets a lower ceiling and less glow, so lettering does not blow out.
+  let m = textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0).r;
+  let peak = mix(max(hdr.textScale, 1.0), kPeak, m);
+  // Extra warm emphasis only on bright warm pixels (flames, gold), never on UI text or dim backgrounds.
+  let warmBoost = warm * smoothstep(0.4, 0.9, maxc) * m;
+  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + warmBoost) * mix(0.3, 1.0, m);
+  gain = max(1.0, softcap(maxc * gain, peak) / max(maxc, 1e-4));
   lin = lin * gain;
 
   // Saturation about luma. When boosting past 1, limit it so no channel goes negative: clamping a
@@ -205,10 +217,9 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let sat = select(hdr.saturation, min(hdr.saturation, satLimit), hdr.saturation > 1.0);
   lin = mix(vec3f(luma), lin, sat);
   let gwarm = smoothstep(0.35, 0.85, (glow.r - glow.b) / max(glow.r, 1e-4));
-  lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm), vec3f(0.0));
+  lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * mix(0.25, 1.0, m), vec3f(0.0));
 
-  let m = mix(hdr.textScale, 1.0, textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0).r);
-  return vec4f(mix(texel.rgb, linear_to_srgb(lin), m), texel.a);
+  return vec4f(linear_to_srgb(lin), texel.a);
 }
 )WGSL";
 
@@ -363,7 +374,7 @@ struct WebGPUBackendState {
     bool hdrEnabled = true;
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op
     float bloomIntensity = 0.5f;
-    float textScale = 0.4f;  // HDR strength on UI text relative to the rest  // 0 disables the glow contribution
+    float textScale = 1.3f;  // brightest linear value text-marked draws may reach (1 = SDR white)
     WebGPUBloom bloom;
     bool bloomOk = false;
     WGPUBuffer vertexBuffer = nullptr;
@@ -1436,7 +1447,7 @@ EMSCRIPTEN_KEEPALIVE void OnJSHdrParams(float strength, float threshold, float s
     s->hdrSaturation = std::max(0.0f, saturation);
     s->hdrEnabled = enabled != 0;
     s->bloomIntensity = std::max(0.0f, bloom);
-    s->textScale = std::clamp(textScale, 0.0f, 1.0f);
+    s->textScale = std::clamp(textScale, 1.0f, 3.0f);
 }
 
 // 0 strength, 1 threshold, 2 saturation, 3 enabled, 4 bloom intensity, 5 text scale. NaN when WebGPU is not active.
