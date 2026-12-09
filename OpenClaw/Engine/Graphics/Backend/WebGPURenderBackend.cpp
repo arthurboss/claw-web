@@ -39,6 +39,10 @@
 
 // Numeric page URL query value (window.location.search). NaN when the key is absent or not a number.
 // Defined at file scope: EM_JS inside an anonymous namespace left the wasm import without a JS body.
+EM_JS(int, js_IsAndroid, (), {
+  return /Android/i.test(navigator.userAgent || '') ? 1 : 0;
+});
+
 EM_JS(double, js_HdrQueryNumber, (const char* key), {
     const v = new URLSearchParams(window.location.search).get(UTF8ToString(key));
     if (v === null) return NaN;
@@ -1012,6 +1016,7 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
         const double saturation = js_HdrQueryNumber("hdrsat");
         const double bloomFlag = js_HdrQueryNumber("bloom");
         const double bloomInt = js_HdrQueryNumber("bloomintensity");
+        if (js_IsAndroid()) s.bloomIntensity = 0.3f;  // gentler glow default on Android
         if (!std::isnan(bloomInt)) s.bloomIntensity = std::max(0.0f, static_cast<float>(bloomInt));
         if (!std::isnan(bloomFlag) && bloomFlag == 0.0) s.bloomIntensity = 0.0f;
         SetHdrParams(std::isnan(strength) ? s.hdrStrength : static_cast<float>(strength),
