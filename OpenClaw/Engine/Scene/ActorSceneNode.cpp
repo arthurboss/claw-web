@@ -108,7 +108,7 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
                 std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return (char)std::toupper(c); });
                 static const char* const kGlowNames[] = {
                     "TORCH", "CANDLE", "LANTERN", "LAMP", "FIREPIT", "FIREARCH", "FIREBALL", "FIRE1", "FLAME", "LAVA",
-                    "LIGHTFX", "WINDOWLIGHT", "CRYSTALIGHT", "GLOW", "EXPLOS_FIRE", "SPARKLE", "GLITTER", "BRAZIER"
+                    "LIGHTFX", "WINDOWLIGHT", "CRYSTALIGHT", "GLOW", "EXPLOS", "SPARKLE", "GLITTER", "BRAZIER"
                 };
                 if (name.find("SWORD") == std::string::npos)
                 {

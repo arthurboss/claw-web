@@ -309,8 +309,9 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let lit = max(max(litSelf, litNear * 0.85), fill * 0.8);
   // Nothing near a character glows (player and enemies), even next to a light.
   // Magic is exempt (it flies out of and sparkles around the player) and gets its own boost.
+  // Fire, lights and explosions get four times the glow slider's value.
   var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charNear * (1.0 - magicW)) *
-                  mix(1.0, 1.25, wideW) * mix(1.0, 1.8, magicW);
+                  mix(1.0, 4.0, wideW - magicW) * mix(1.0, 2.25, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
