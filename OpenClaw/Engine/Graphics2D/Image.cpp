@@ -9,26 +9,28 @@ Image::Image()
     m_Height(0),
     m_OffsetX(0),
     m_OffsetY(0),
-    m_pTexture(NULL)
+    m_pBackend(NULL),
+    m_pTexture(0)
 {
-    
+
 }
 
-Image::Image(SDL_Texture* pSDLTexture)
+Image::Image(RenderBackend* pBackend, RBTexture pTexture)
     :
-    m_pTexture(pSDLTexture),
+    m_pBackend(pBackend),
+    m_pTexture(pTexture),
     m_OffsetX(0),
     m_OffsetY(0)
 {
-    assert(pSDLTexture != NULL);
-    SDL_QueryTexture(pSDLTexture, NULL, NULL, &m_Width, &m_Height);
+    assert(pTexture != 0);
+    m_pBackend->QuerySize(pTexture, m_Width, m_Height);
 }
 
 Image::~Image()
 {
     if (m_pTexture) {
-        SDL_DestroyTexture(m_pTexture);
-        m_pTexture = NULL;
+        m_pBackend->DestroyTexture(m_pTexture);
+        m_pTexture = 0;
     }
 }
 
@@ -76,7 +78,7 @@ static void PutPixel(SDL_Surface *surface, int x, int y, Uint32 pixel)
     }
 }
 
-SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
+RBTexture Image::GetTextureFromPid(WapPid* pid, RenderBackend* renderer)
 {
     assert(pid != NULL);
     assert(renderer != NULL);
@@ -98,15 +100,15 @@ SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
         PutPixel(surface, x, y, SDL_MapRGBA(surface->format, color.r, color.g, color.b, color.a));
     }
 
-    SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, surface);
-    assert(texture != NULL);
+    RBTexture texture = RBCreateTextureFromSurface(renderer, surface);
+    assert(texture != 0);
 
     SDL_FreeSurface(surface);
 
     return texture;
 }
 
-Image* Image::CreateImage(WapPid* pid, SDL_Renderer* renderer)
+Image* Image::CreateImage(WapPid* pid, RenderBackend* renderer)
 {
     Image* image = new Image();
     if (!image->Initialize(pid, renderer))
@@ -118,7 +120,7 @@ Image* Image::CreateImage(WapPid* pid, SDL_Renderer* renderer)
     return image;
 }
 
-Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* renderer, bool useColorKey, SDL_Color colorKey)
+Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, RenderBackend* renderer, bool useColorKey, SDL_Color colorKey)
 {
     Image* pImage = new Image();
     SDL_RWops* pRWops = SDL_RWFromMem((void*)rawBuffer, size);
@@ -135,28 +137,28 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         SDL_SetColorKey(pSurface, SDL_TRUE, SDL_MapRGB(pSurface->format, colorKey.r, colorKey.g, colorKey.b));
     }
 
-    SDL_Texture* pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);
+    RBTexture pTexture = RBCreateTextureFromSurface(renderer, pSurface);
     SDL_FreeSurface(pSurface);
 
-    if (pTexture == NULL)
+    if (pTexture == 0)
     {
         LOG_ERROR(IMG_GetError());
         delete pImage;
         return NULL;
     }
 
-    if (!pImage->Initialize(pTexture))
+    if (!pImage->Initialize(renderer, pTexture))
     {
         LOG_ERROR(IMG_GetError());
         delete pImage;
-        SDL_DestroyTexture(pTexture);
+        renderer->DestroyTexture(pTexture);
         return NULL;
     }
 
     return pImage;
 }
 
-Image* Image::CreatePngImage(char* rawBuffer, uint32_t size, SDL_Renderer* renderer)
+Image* Image::CreatePngImage(char* rawBuffer, uint32_t size, RenderBackend* renderer)
 {
     Image* pImage = new Image();
     SDL_RWops* pRWops = SDL_RWFromMem((void*)rawBuffer, size);
@@ -168,56 +170,56 @@ Image* Image::CreatePngImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         return NULL;
     }
 
-    SDL_Texture* pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);
+    RBTexture pTexture = RBCreateTextureFromSurface(renderer, pSurface);
     SDL_FreeSurface(pSurface);
 
-    if (pTexture == NULL)
+    if (pTexture == 0)
     {
         LOG_ERROR(IMG_GetError());
         delete pImage;
         return NULL;
     }
 
-    if (!pImage->Initialize(pTexture))
+    if (!pImage->Initialize(renderer, pTexture))
     {
         LOG_ERROR(IMG_GetError());
         delete pImage;
-        SDL_DestroyTexture(pTexture);
+        renderer->DestroyTexture(pTexture);
         return NULL;
     }
 
     return pImage;
 }
 
-Image* Image::CreateImageFromColor(SDL_Color color, int w, int h, SDL_Renderer* pRenderer)
+Image* Image::CreateImageFromColor(SDL_Color color, int w, int h, RenderBackend* pRenderer)
 {
     Image* pImage = new Image();
 
     SDL_Surface* pSurface = SDL_CreateRGBSurface(0, w, h, 32, 0, 0, 0, 0);
     SDL_FillRect(pSurface, NULL, SDL_MapRGB(pSurface->format, color.r, color.g, color.b));
-    SDL_Texture* pTextureRect = SDL_CreateTextureFromSurface(pRenderer, pSurface);
+    RBTexture pTextureRect = RBCreateTextureFromSurface(pRenderer, pSurface);
 
     SDL_FreeSurface(pSurface);
 
-    if (pTextureRect == NULL)
+    if (pTextureRect == 0)
     {
         LOG_ERROR(IMG_GetError());
         delete pImage;
         return NULL;
     }
 
-    if (!pImage->Initialize(pTextureRect))
+    if (!pImage->Initialize(pRenderer, pTextureRect))
     {
         LOG_ERROR(IMG_GetError());
         delete pImage;
-        SDL_DestroyTexture(pTextureRect);
+        pRenderer->DestroyTexture(pTextureRect);
         return NULL;
     }
 
     return pImage;
 }
 
-bool Image::Initialize(WapPid* pid, SDL_Renderer* renderer)
+bool Image::Initialize(WapPid* pid, RenderBackend* renderer)
 {
     if (pid == NULL || renderer == NULL)
     {
@@ -229,8 +231,9 @@ bool Image::Initialize(WapPid* pid, SDL_Renderer* renderer)
     m_OffsetX = pid->offsetX;
     m_OffsetY = pid->offsetY;
 
+    m_pBackend = renderer;
     m_pTexture = GetTextureFromPid(pid, renderer);
-    if (m_pTexture == NULL)
+    if (m_pTexture == 0)
     {
         return false;
     }
@@ -238,15 +241,16 @@ bool Image::Initialize(WapPid* pid, SDL_Renderer* renderer)
     return true;
 }
 
-bool Image::Initialize(SDL_Texture* pTexture)
+bool Image::Initialize(RenderBackend* backend, RBTexture pTexture)
 {
-    if (pTexture == NULL)
+    if (pTexture == 0)
     {
         return false;
     }
 
-    SDL_QueryTexture(pTexture, NULL, NULL, &m_Width, &m_Height);
+    backend->QuerySize(pTexture, m_Width, m_Height);
     m_OffsetX = m_OffsetY = 0;
+    m_pBackend = backend;
     m_pTexture = pTexture;
 
     return true;

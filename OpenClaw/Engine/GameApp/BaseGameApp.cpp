@@ -271,7 +271,9 @@ void BaseGameApp::Terminate() {
   }
 
   SAFE_DELETE(m_pGame);
-  SDL_DestroyRenderer(m_pRenderer);
+  if (m_pRenderer) {
+    m_pRenderer->Shutdown();
+  }
   SDL_DestroyWindow(m_pWindow);
   SAFE_DELETE(m_pAudio);
   SAFE_DELETE(m_pTouchManager);
@@ -597,7 +599,7 @@ void BaseGameApp::SetWindowSize(int width, int height, double scale) {
     newScale = Point(((double)width / 640.0), (double)height / 480.0);
   }
 
-  SDL_SetWindowSize(m_pWindow, width, height);
+  m_pRenderer->Resize(width, height);
   m_WindowSize.Set(width, height);
 
   SetScale(newScale);
@@ -1005,20 +1007,16 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
 
   m_WindowSize.Set(gameOptions.windowWidth, gameOptions.windowHeight);
 
-  uint32 rendererFlags = SDL_RENDERER_ACCELERATED;
-  if (gameOptions.useVerticalSync) {
-    rendererFlags |= SDL_RENDERER_PRESENTVSYNC;
-  }
-
-  m_pRenderer = SDL_CreateRenderer(m_pWindow, -1, rendererFlags);
-  if (m_pRenderer == NULL) {
+  m_pRenderer = CreateRenderBackend(m_pWindow, gameOptions.windowWidth,
+                                    gameOptions.windowHeight,
+                                    gameOptions.useVerticalSync);
+  if (!m_pRenderer) {
     LOG_ERROR("Failed to create SDL2 Renderer. Error: %s" +
               std::string(SDL_GetError()));
     return false;
   }
 
-  SDL_RenderSetScale(m_pRenderer, (float)gameOptions.scale,
-                     (float)gameOptions.scale);
+  m_pRenderer->SetScale((float)gameOptions.scale, (float)gameOptions.scale);
 
   // Stage 2a: install WASM-first platform event pipeline.
   if (!m_videoPlatform) {
@@ -1662,7 +1660,7 @@ Point BaseGameApp::GetScale() {
   uint32 windowFlags = GetWindowFlags();
   Point scale(1.0, 1.0);
 
-  SDL_RenderGetScale(m_pRenderer, &scaleX, &scaleY);
+  m_pRenderer->GetScale(scaleX, scaleY);
 
   scale.Set((double)scaleX, (double)scaleY);
 
@@ -1670,7 +1668,7 @@ Point BaseGameApp::GetScale() {
 }
 
 void BaseGameApp::SetScale(Point scale) {
-  SDL_RenderSetScale(m_pRenderer, (float)scale.x, (float)scale.y);
+  m_pRenderer->SetScale((float)scale.x, (float)scale.y);
 }
 
 uint32 BaseGameApp::GetWindowFlags() { return SDL_GetWindowFlags(m_pWindow); }
@@ -1959,6 +1957,13 @@ bool BaseGameApp::InitializeGraphicsSystem() {
   m_graphicsAdapter.reset(new GraphicsAdapter());
 
 #ifdef __EMSCRIPTEN__
+  // WebGPU renderer: the GL-based adapter would request a WebGL context on #canvas, which the
+  // WebGPU backend already owns. Its GL draw paths have no callers, so nothing is lost.
+  if (m_pRenderer && std::string(m_pRenderer->Name()) == "webgpu") {
+    LOG("Graphics system: WebGL adapter skipped (WebGPU backend active)");
+    return true;
+  }
+
   // WASM: No SDL renderer needed
   if (!m_graphicsAdapter->Initialize()) {
     LOG_WARNING("Failed to initialize new graphics system");

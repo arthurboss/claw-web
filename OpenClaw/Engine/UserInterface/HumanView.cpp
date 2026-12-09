@@ -20,7 +20,7 @@
 
 const uint32 g_InvalidGameViewId = 0xFFFFFFFF;
 
-HumanView::HumanView(SDL_Renderer* renderer)
+HumanView::HumanView(RenderBackend* renderer)
     :
     m_bRendering(true),
     m_bPostponeRenderPresent(false),
@@ -85,16 +85,14 @@ void HumanView::VOnRender(uint32 msDiff)
         return;
     }
 
-    SDL_Renderer* renderer = g_pApp->GetRenderer();
+    RenderBackend* renderer = g_pApp->GetRenderer();
 
     if (m_RunFullSpeed || true)
     {
         //PROFILE_CPU(".");
 
         // If we render out of bounds, render it as black color
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-
-        SDL_RenderClear(renderer);
+        renderer->Clear(RBColor{ 0, 0, 0, 255 });
 
         // Sort screen elements
         m_ScreenElements.sort(SortBy_SharedPtr_Content<IScreenElement>());
@@ -149,12 +147,12 @@ void HumanView::VOnRender(uint32 msDiff)
 
             shared_ptr<Image> pCursor = m_CursorFrames[m_CursorFrameIdx];
             SDL_Rect destRect = { mouseX, mouseY, pCursor->GetWidth(), pCursor->GetHeight() };
-            SDL_RenderCopy(renderer, pCursor->GetTexture(), NULL, &destRect);
+            renderer->Copy(pCursor->GetTexture(), NULL, RBRectFrom(destRect), RBFlip::None);
         }
 
         if (!m_bPostponeRenderPresent)
         {
-            SDL_RenderPresent(renderer);
+            renderer->Present();
         }
     }
 }
@@ -1467,7 +1465,7 @@ void DeathFadeInOutProcess::VOnUpdate(uint32 msDiff)
 
 void DeathFadeInOutProcess::VRender(uint32 msDiff)
 {
-    SDL_Renderer* pRenderer = g_pApp->GetRenderer();
+    RenderBackend* pRenderer = g_pApp->GetRenderer();
 
     Point windowSize = g_pApp->GetWindowSizeScaled();
     
@@ -1492,29 +1490,29 @@ void DeathFadeInOutProcess::VRender(uint32 msDiff)
     int currentWidth = (int)((double)referenceTime * fadeSpeed->x);
     //LOG("Current width: " + ToStr(currentWidth));
     SDL_Rect leftRect = { 0, 0, currentWidth, (int)windowSize.y };
-    SDL_Texture* pLeftRectTexture = Util::CreateSDLTextureRect(leftRect.w, leftRect.h, COLOR_BLACK, pRenderer);
-    SDL_RenderCopy(pRenderer, pLeftRectTexture, NULL, &leftRect);
+    RBTexture pLeftRectTexture = Util::CreateSDLTextureRect(leftRect.w, leftRect.h, COLOR_BLACK, pRenderer);
+    pRenderer->Copy(pLeftRectTexture, NULL, RBRectFrom(leftRect), RBFlip::None);
 
     // Right -> left rect
     SDL_Rect rightRect = { (int)windowSize.x - currentWidth , 0, currentWidth, (int)windowSize.y };
-    SDL_Texture* pRightRectTexture = Util::CreateSDLTextureRect(rightRect.w, rightRect.h, COLOR_BLACK, pRenderer);
-    SDL_RenderCopy(pRenderer, pRightRectTexture, NULL, &rightRect);
+    RBTexture pRightRectTexture = Util::CreateSDLTextureRect(rightRect.w, rightRect.h, COLOR_BLACK, pRenderer);
+    pRenderer->Copy(pRightRectTexture, NULL, RBRectFrom(rightRect), RBFlip::None);
 
     int currentHeight = (int)((double)referenceTime * fadeSpeed->y);
     // Top -> Down
     SDL_Rect topRect = { 0, 0, (int)windowSize.x, currentHeight };
-    SDL_Texture* pTopTexture = Util::CreateSDLTextureRect(topRect.w, topRect.h, COLOR_BLACK, pRenderer);
-    SDL_RenderCopy(pRenderer, pTopTexture, NULL, &topRect);
+    RBTexture pTopTexture = Util::CreateSDLTextureRect(topRect.w, topRect.h, COLOR_BLACK, pRenderer);
+    pRenderer->Copy(pTopTexture, NULL, RBRectFrom(topRect), RBFlip::None);
 
     // Down -> Top
     SDL_Rect bottomRect = { 0, (int)windowSize.y - currentHeight, (int)windowSize.x, currentHeight };
-    SDL_Texture* pBottomTexture = Util::CreateSDLTextureRect(bottomRect.w, bottomRect.h, COLOR_BLACK, pRenderer);
-    SDL_RenderCopy(pRenderer, pBottomTexture, NULL, &bottomRect);
+    RBTexture pBottomTexture = Util::CreateSDLTextureRect(bottomRect.w, bottomRect.h, COLOR_BLACK, pRenderer);
+    pRenderer->Copy(pBottomTexture, NULL, RBRectFrom(bottomRect), RBFlip::None);
 
-    SDL_DestroyTexture(pLeftRectTexture);
-    SDL_DestroyTexture(pRightRectTexture);
-    SDL_DestroyTexture(pTopTexture);
-    SDL_DestroyTexture(pBottomTexture);
+    pRenderer->DestroyTexture(pLeftRectTexture);
+    pRenderer->DestroyTexture(pRightRectTexture);
+    pRenderer->DestroyTexture(pTopTexture);
+    pRenderer->DestroyTexture(pBottomTexture);
 
     Util::RenderForcePresent(pRenderer);
 }
@@ -1612,10 +1610,10 @@ void FadingLine::Reset(int fadeDelay, bool isFadingIn)
     m_pPrimeSearch.reset(new PrimeSearch(m_FragmentCount));
 }
 
-void FadingLine::Render(SDL_Renderer* pRenderer, SDL_Texture* pFragmentTexture, Point& lineOffset, bool asRow)
+void FadingLine::Render(RenderBackend* pRenderer, RBTexture pFragmentTexture, Point& lineOffset, bool asRow)
 {
     assert(pRenderer != NULL);
-    assert(pFragmentTexture != NULL);
+    assert(pFragmentTexture != 0);
 
     int fragIdx = 0;
     for (bool shouldRender : m_FadedFragments)
@@ -1645,7 +1643,7 @@ void FadingLine::Render(SDL_Renderer* pRenderer, SDL_Texture* pFragmentTexture, 
             renderRect.y = (int)lineOffset.y + fragIdx * (int)m_FragmentSize.y;
         }
 
-        SDL_RenderCopy(pRenderer, pFragmentTexture, NULL, &renderRect);
+        pRenderer->Copy(pFragmentTexture, NULL, RBRectFrom(renderRect), RBFlip::None);
 
         fragIdx++;
     }
@@ -1699,7 +1697,7 @@ void TeleportFadeInOutProcess::VOnInit()
 
     m_pFadingTexture = Util::CreateSDLTextureRect(
         (int)m_FragmentSize.x, (int)m_FragmentSize.y, COLOR_BLACK, g_pApp->GetRenderer());
-    assert(m_pFadingTexture != NULL);
+    assert(m_pFadingTexture != 0);
     if (m_pFadingTexture == NULL)
     {
         LOG_ERROR("Could not create fading texture for TeleportFadeInOutProcess");
@@ -1761,7 +1759,7 @@ void TeleportFadeInOutProcess::VOnUpdate(uint32 msDiff)
 
 void TeleportFadeInOutProcess::VRender(uint32 msDiff)
 {
-    SDL_Renderer* pRenderer = g_pApp->GetRenderer();
+    RenderBackend* pRenderer = g_pApp->GetRenderer();
 
     Point windowSize = g_pApp->GetWindowSizeScaled();
 
@@ -1784,16 +1782,16 @@ void TeleportFadeInOutProcess::VRender(uint32 msDiff)
     int currentWidth = (int)((double)referenceTime * fadeSpeed->x);
     //LOG("Current width: " + ToStr(currentWidth));
     SDL_Rect leftRect = { 0, 0, currentWidth, (int)windowSize.y };
-    SDL_Texture* pLeftRectTexture = Util::CreateSDLTextureRect(leftRect.w, leftRect.h, COLOR_BLACK, pRenderer);
-    SDL_RenderCopy(pRenderer, pLeftRectTexture, NULL, &leftRect);
+    RBTexture pLeftRectTexture = Util::CreateSDLTextureRect(leftRect.w, leftRect.h, COLOR_BLACK, pRenderer);
+    pRenderer->Copy(pLeftRectTexture, NULL, RBRectFrom(leftRect), RBFlip::None);
 
     // Right -> left rect
     SDL_Rect rightRect = { (int)windowSize.x - currentWidth, 0, currentWidth, (int)windowSize.y };
-    SDL_Texture* pRightRectTexture = Util::CreateSDLTextureRect(rightRect.w, rightRect.h, COLOR_BLACK, pRenderer);
-    SDL_RenderCopy(pRenderer, pRightRectTexture, NULL, &rightRect);
+    RBTexture pRightRectTexture = Util::CreateSDLTextureRect(rightRect.w, rightRect.h, COLOR_BLACK, pRenderer);
+    pRenderer->Copy(pRightRectTexture, NULL, RBRectFrom(rightRect), RBFlip::None);
 
-    SDL_DestroyTexture(pLeftRectTexture);
-    SDL_DestroyTexture(pRightRectTexture);
+    pRenderer->DestroyTexture(pLeftRectTexture);
+    pRenderer->DestroyTexture(pRightRectTexture);
 
     Util::RenderForcePresent(pRenderer);
 }

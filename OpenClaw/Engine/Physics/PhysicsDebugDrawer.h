@@ -1,3 +1,4 @@
+#include "../Graphics/Backend/RenderBackend.h"
 #ifndef __PHYSICSDEBUGDRAWER_H__
 #define __PHYSICSDEBUGDRAWER_H__
 
@@ -10,7 +11,7 @@ class PhysicsDebugDrawer : public b2Draw
 public:
     PhysicsDebugDrawer();
 
-    void PrepareForDraw(SDL_Renderer* pRenderer, std::shared_ptr<CameraNode> pCamera);
+    void PrepareForDraw(RenderBackend* pRenderer, std::shared_ptr<CameraNode> pCamera);
 
     virtual void DrawPolygon(const b2Vec2* vertices, int32 vertexCount, const b2Color& color);
     virtual void DrawSolidPolygon(const b2Vec2* vertices, int32 vertexCount, const b2Color& color);
@@ -21,7 +22,7 @@ public:
     virtual void DrawPoint(const b2Vec2& p, float32 size, const b2Color& color);
 
 private:
-    SDL_Renderer* m_pRenderer;
+    RenderBackend* m_pRenderer;
     std::shared_ptr<CameraNode> m_pCamera;
 };
 

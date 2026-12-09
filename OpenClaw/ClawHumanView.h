@@ -1,3 +1,4 @@
+#include "Engine/Graphics/Backend/RenderBackend.h"
 #ifndef __CLAWHUMANVIEW_H__
 #define __CLAWHUMANVIEW_H__
 
@@ -9,7 +10,7 @@ class ActorController;
 class ClawHumanView : public HumanView
 {
 public:
-    ClawHumanView(SDL_Renderer* renderer);
+    ClawHumanView(RenderBackend* renderer);
     virtual ~ClawHumanView();
 
     virtual bool VOnEvent(SDL_Event& event) override;

@@ -8,6 +8,7 @@
 
 
 #include "../Graphics/GraphicsAdapter.h"
+#include "../Graphics/Backend/RenderBackend.h"
 #include "../UserInterface/Console.h"
 #include "../UserInterface/Touch/TouchManager.h"
 #include "../Video/Generic/GenericVideoModule.h"
@@ -274,7 +275,7 @@ public:
   // (and should interpolate) or is stationary (and should render flat).
   uint32 GetLogicTick() const { return m_logicTick; }
 
-  inline SDL_Renderer *GetRenderer() const { return m_pRenderer; }
+  inline RenderBackend *GetRenderer() const { return m_pRenderer.get(); }
   // TODO: Memory leak most likely
   inline WapPal *GetCurrentPalette() const { return m_pPalette; }
   void SetCurrentPalette(WapPal *palette) { m_pPalette = palette; }
@@ -405,7 +406,7 @@ private:
   TiXmlDocument CreateAndReturnDefaultConfig(const char *inConfigFile);
 
   SDL_Window *m_pWindow;
-  SDL_Renderer *m_pRenderer;
+  std::unique_ptr<RenderBackend> m_pRenderer;
   WapPal *m_pPalette;
 
   bool m_IsRunning;

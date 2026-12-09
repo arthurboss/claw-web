@@ -5,6 +5,8 @@
 #include <iostream>
 #include <sstream>
 
+#include "../GameApp/BaseGameApp.h"
+
 //#####################################################################
 //################### GLOBAL CONSTANTS ################################
 //#####################################################################
@@ -13,43 +15,36 @@
 //################### HELPER FUNCTIONS ################################
 //#####################################################################
 
-static SDL_Texture* GetTextureFromTtfText(TTF_Font* font, SDL_Color textColor, SDL_Renderer* renderer, std::string text)
+static RBTexture GetTextureFromTtfText(TTF_Font* font, SDL_Color textColor, RenderBackend* renderer, std::string text)
 {
     //cout << "GetTextureFromTtfText" << endl;
     SDL_Surface* surfaceText = TTF_RenderText_Blended(font, text.c_str(), textColor);
-    SDL_Texture* textureText = SDL_CreateTextureFromSurface(renderer, surfaceText);
+    RBTexture textureText = RBCreateTextureFromSurface(renderer, surfaceText);
     SDL_FreeSurface(surfaceText);
 
     return textureText;
 }
 
-SDL_Rect GetRenderRectFromTexture(SDL_Texture* texture, int16_t x, int16_t y)
+SDL_Rect GetRenderRectFromTexture(RenderBackend* renderer, RBTexture texture, int16_t x, int16_t y)
 {
     int w, h;
-    SDL_QueryTexture(texture, NULL, NULL, &w, &h);
+    renderer->QuerySize(texture, w, h);
 
     return{ x, y, w, h };
 }
 
-void RenderText(SDL_Renderer* renderer, std::string text, TTF_Font* font, SDL_Color color, int16_t x, int16_t y)
+void RenderText(RenderBackend* renderer, std::string text, TTF_Font* font, SDL_Color color, int16_t x, int16_t y)
 {
-    SDL_Texture* texture = GetTextureFromTtfText(font, color, renderer, text);
-    SDL_Rect rect = GetRenderRectFromTexture(texture, x, y);
-    SDL_RenderCopy(renderer, texture, NULL, &rect);
-    SDL_DestroyTexture(texture);
+    RBTexture texture = GetTextureFromTtfText(font, color, renderer, text);
+    SDL_Rect rect = GetRenderRectFromTexture(renderer, texture, x, y);
+    renderer->Copy(texture, NULL, RBRectFrom(rect), RBFlip::None);
+    renderer->DestroyTexture(texture);
 }
 
-void RenderRectangle(SDL_Renderer* renderer, SDL_Rect rect, SDL_Color color)
+void RenderRectangle(RenderBackend* renderer, SDL_Rect rect, SDL_Color color)
 {
-    // Save defaults
-    Uint8 r, g, b, a;
-    SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-
-    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
-    SDL_RenderFillRect(renderer, &rect);
-
-    // Restore defaults
-    SDL_SetRenderDrawColor(renderer, r, g, b, a);
+    // FillRect sets the draw colour and blend mode itself, so nothing needs saving or restoring.
+    renderer->FillRect(RBRectFrom(rect), RBColor{ color.r, color.g, color.b, color.a }, RBBlend::None);
 }
 
 void SplitStringIntoVector(std::string str, std::vector<std::string>& vec)
@@ -100,15 +95,15 @@ public:
     std::string GetText() { return _text; }
     SDL_Color GetColor() { return _color; }
 
-    void Render(SDL_Renderer* renderer, int16_t startX, int16_t startY);
+    void Render(RenderBackend* renderer, int16_t startX, int16_t startY);
 
 private:
-    void Init(SDL_Renderer* renderer);
+    void Init(RenderBackend* renderer);
 
     TTF_Font* _font;
     std::string _text;
     SDL_Color _color;
-    SDL_Texture* _texture;
+    RBTexture _texture;
     SDL_Rect _renderRect;
 
     int16_t _x;
@@ -122,29 +117,29 @@ ConsoleText::ConsoleText(TTF_Font* font, std::string text, SDL_Color color, int1
     _text = text;
     _color = color;
     _font = font;
-    _texture = NULL;
+    _texture = 0;
     _x = x;
     _y = y;
 }
 
 ConsoleText::~ConsoleText()
 {
-    if (_texture != NULL)
+    if (_texture != 0)
     {
-        SDL_DestroyTexture(_texture);
-        _texture = NULL;
+        g_pApp->GetRenderer()->DestroyTexture(_texture);
+        _texture = 0;
     }
 }
 
-void ConsoleText::Init(SDL_Renderer* renderer)
+void ConsoleText::Init(RenderBackend* renderer)
 {
     _texture = GetTextureFromTtfText(_font, _color, renderer, _text.c_str());
-    _renderRect = GetRenderRectFromTexture(_texture, _x, _y);
+    _renderRect = GetRenderRectFromTexture(renderer, _texture, _x, _y);
 }
 
-void ConsoleText::Render(SDL_Renderer* renderer, int16_t startX, int16_t startY)
+void ConsoleText::Render(RenderBackend* renderer, int16_t startX, int16_t startY)
 {
-    if (_texture == NULL)
+    if (_texture == 0)
     {
         Init(renderer);
     }
@@ -153,7 +148,7 @@ void ConsoleText::Render(SDL_Renderer* renderer, int16_t startX, int16_t startY)
 
     SDL_Rect screenRect = { _renderRect.x - startX, _renderRect.y - startY, _renderRect.w, _renderRect.h };
     //PrintRect(screenRect, "ScreenRect");
-    SDL_RenderCopy(renderer, _texture, NULL, &screenRect);
+    renderer->Copy(_texture, NULL, RBRectFrom(screenRect), RBFlip::None);
 }
 
 //#####################################################################
@@ -172,7 +167,7 @@ public:
     uint16_t GetLineNumber() { return _lineNumber; }
     SDL_Rect& GetRenderRect() { return _renderRect; }
     void AddText(std::string text, SDL_Color textColor);
-    void Render(SDL_Renderer* renderer, uint16_t startX, uint16_t startY);
+    void Render(RenderBackend* renderer, uint16_t startX, uint16_t startY);
     void Commit();
 
 private:
@@ -243,7 +238,7 @@ std::string ConsoleLine::GetLineText()
     return lineText;
 }
 
-void ConsoleLine::Render(SDL_Renderer* renderer, uint16_t startX, uint16_t startY)
+void ConsoleLine::Render(RenderBackend* renderer, uint16_t startX, uint16_t startY)
 {
     //cout << "ConsoleLine::Render" << endl;
     if (!_committed)
@@ -270,7 +265,7 @@ void ConsoleLine::Commit()
 //#################### IMPLEMENTATION - Console #######################
 //#####################################################################
 
-Console::Console(uint16_t width, uint16_t height, TTF_Font* font, SDL_Renderer* renderer, const char* backgroundResource)
+Console::Console(uint16_t width, uint16_t height, TTF_Font* font, RenderBackend* renderer, const char* backgroundResource)
 {
     assert(font != NULL);
 
@@ -296,7 +291,7 @@ Console::Console(uint16_t width, uint16_t height, TTF_Font* font, SDL_Renderer* 
     _commandLeftOffset = w + _leftOffset;
     _lineHeight = h;
 
-    _backgroundTexture = IMG_LoadTexture(renderer, backgroundResource);
+    _backgroundTexture = RBLoadTexture(renderer, backgroundResource);
 
     _handler = NULL;
     _handlerUserData = NULL;
@@ -314,7 +309,7 @@ Console::Console(uint16_t width, uint16_t height, TTF_Font* font, SDL_Renderer* 
     AddLine("          '.,,/'.,,", COLOR_WHITE);
 }
 
-Console::Console(const ConsoleConfig* const pConsoleConfig, SDL_Renderer* pRenderer, SDL_Window* pWindow)
+Console::Console(const ConsoleConfig* const pConsoleConfig, RenderBackend* pRenderer, SDL_Window* pWindow)
 {
     _x = 0;
     _y = 0;
@@ -330,8 +325,10 @@ Console::Console(const ConsoleConfig* const pConsoleConfig, SDL_Renderer* pRende
 
     int windowWidth, windowHeight;
     float scaleX, scaleY;
-    SDL_GetWindowSize(m_pWindow, &windowWidth, &windowHeight);
-    SDL_RenderGetScale(pRenderer, &scaleX, &scaleY);
+    // Renderer output size, not the SDL window size: the WebGPU backend resizes the canvas itself, and
+    // SDL_GetWindowSize would return the size the window was created with.
+    pRenderer->GetOutputSize(windowWidth, windowHeight);
+    pRenderer->GetScale(scaleX, scaleY);
 
     windowWidth = (int)(windowWidth / scaleX);
     windowHeight = (int)(windowHeight / scaleY);
@@ -347,7 +344,7 @@ Console::Console(const ConsoleConfig* const pConsoleConfig, SDL_Renderer* pRende
     _font = TTF_OpenFont(pConsoleConfig->fontPath.c_str(), pConsoleConfig->fontHeight);
     assert(_font != NULL);
 
-    _backgroundTexture = IMG_LoadTexture(pRenderer, pConsoleConfig->backgroundImagePath.c_str());
+    _backgroundTexture = RBLoadTexture(pRenderer, pConsoleConfig->backgroundImagePath.c_str());
 
     _totalHeight = _height + m_LineSeparatorHeight + m_CommandPromptOffsetY;
     _animationOffsetY = _totalHeight;
@@ -361,10 +358,10 @@ Console::Console(const ConsoleConfig* const pConsoleConfig, SDL_Renderer* pRende
 Console::~Console()
 {
     _consoleTextLines.clear();
-    if (_backgroundTexture != NULL)
+    if (_backgroundTexture != 0)
     {
-        SDL_DestroyTexture(_backgroundTexture);
-        _backgroundTexture = NULL;
+        g_pApp->GetRenderer()->DestroyTexture(_backgroundTexture);
+        _backgroundTexture = 0;
     }
     if (_font) {
         TTF_CloseFont(_font);
@@ -399,7 +396,7 @@ void Console::OnUpdate(uint32_t msDiff)
     }
 }
 
-void Console::OnRender(SDL_Renderer* renderer)
+void Console::OnRender(RenderBackend* renderer)
 {
     if (!_isActive && _animationOffsetY >= _totalHeight)
     {
@@ -541,14 +538,14 @@ void Console::SetCommandHandler(void(*handler)(const char*, void*), void* userda
 
 //################# PRIVATE IMPLEMENTATION #####################
 
-void Console::RenderBackground(SDL_Renderer* renderer)
+void Console::RenderBackground(RenderBackend* renderer)
 {
     int imgWidth, imgHeight;
     int consoleWidth = _width;
     int consoleHeight = _height + m_CommandPromptOffsetY;
 
     // No background texture is set - render default as black color
-    if (_backgroundTexture == NULL)
+    if (_backgroundTexture == 0)
     {
         SDL_Rect backgroundRect = { 0, 0, consoleWidth, consoleHeight - (int16_t)_animationOffsetY };
         RenderRectangle(renderer, backgroundRect, COLOR_BLACK_LIGHTER);
@@ -556,7 +553,7 @@ void Console::RenderBackground(SDL_Renderer* renderer)
     // Render background with given texture
     else
     {
-        SDL_QueryTexture(_backgroundTexture, NULL, NULL, &imgWidth, &imgHeight);
+        renderer->QuerySize(_backgroundTexture, imgWidth, imgHeight);
 
         int repeatX = consoleWidth / imgWidth;
         if ((consoleWidth % imgWidth) > 0)
@@ -592,7 +589,8 @@ void Console::RenderBackground(SDL_Renderer* renderer)
                 SDL_Rect srcTextureRect = { 0, 0, w, h };
                 SDL_Rect dstRect = { coordX, coordY - (int16_t)_animationOffsetY, w, h };
 
-                SDL_RenderCopy(renderer, _backgroundTexture, &srcTextureRect, &dstRect);
+                RBRect srcRBRect = RBRectFrom(srcTextureRect);
+                renderer->Copy(_backgroundTexture, &srcRBRect, RBRectFrom(dstRect), RBFlip::None);
             }
         }
     }
@@ -602,7 +600,7 @@ void Console::RenderBackground(SDL_Renderer* renderer)
     RenderRectangle(renderer, lineRect, COLOR_RED);
 }
 
-void Console::RenderCommandHistory(SDL_Renderer* renderer)
+void Console::RenderCommandHistory(RenderBackend* renderer)
 {
     SDL_Rect consoleRect = GetRenderRect();
     // Render all visible console lines
@@ -620,7 +618,7 @@ void Console::RenderCommandHistory(SDL_Renderer* renderer)
     }
 }
 
-void Console::RenderCurrentCommand(SDL_Renderer* renderer)
+void Console::RenderCurrentCommand(RenderBackend* renderer)
 {
     int16_t promptStartX = _leftOffset;
     int16_t promptStartY = _height - _lineHeight + 4;
@@ -782,7 +780,7 @@ void Console::AutocompleteCommand()
             }
         }
 
-        size_t replaceLength = std::max(autocompleteCommandVector[n].length(), currentStringsVector[n].length());
+        size_t replaceLength = (std::max)(autocompleteCommandVector[n].length(), currentStringsVector[n].length());
         currentStringsVector[n].clear();
 
         InvalidateSameCommands(autocompleteCommandVector[n], n);

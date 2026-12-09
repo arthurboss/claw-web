@@ -2,7 +2,6 @@
 #include "../SharedDefines.h"
 #include "../Scene/SceneNodes.h"
 
-#include <SDL2/SDL2_gfxPrimitives.h>
 
 // Conversion warnings from Box2D -> SDL2_gfx
 #pragma warning(disable: 4244)
@@ -29,7 +28,7 @@ void PhysicsDebugDrawer::DrawPolygon(const b2Vec2* vertices, int32 vertexCount, 
         vaY.push_back(worldPos.y - cameraPos.y);
     }
 
-    polygonRGBA(m_pRenderer, vaX.data(), vaY.data(), vertexCount, color.r * 255, color.g * 255, color.b * 255, color.a * 255);
+    m_pRenderer->PolygonOutline(vaX.data(), vaY.data(), vertexCount, RBColor{ (uint8_t)(color.r * 255), (uint8_t)(color.g * 255), (uint8_t)(color.b * 255), (uint8_t)(color.a * 255) });
 }
 
 // This is ~20 times more cpu taxing than DrawPolygon
@@ -58,7 +57,7 @@ void PhysicsDebugDrawer::DrawCircle(const b2Vec2& center, float32 radius, const 
     b2Vec2 worldPos = MetersToPixels(center);
     float worldRadius = MetersToPixels(radius);
 
-    circleRGBA(m_pRenderer, worldPos.x - cameraPos.x, worldPos.y - cameraPos.y, worldRadius, color.r * 255, color.g * 255, color.b * 255, color.a * 255);
+    m_pRenderer->CircleOutline((int)(worldPos.x - cameraPos.x), (int)(worldPos.y - cameraPos.y), (int)worldRadius, RBColor{ (uint8_t)(color.r * 255), (uint8_t)(color.g * 255), (uint8_t)(color.b * 255), (uint8_t)(color.a * 255) });
 }
 
 void PhysicsDebugDrawer::DrawSolidCircle(const b2Vec2& center, float32 radius, const b2Vec2& axis, const b2Color& color)
@@ -78,12 +77,11 @@ void PhysicsDebugDrawer::DrawTransform(const b2Transform& xf)
 
 void PhysicsDebugDrawer::DrawPoint(const b2Vec2& p, float32 size, const b2Color& color)
 {
-    SDL_SetRenderDrawColor(m_pRenderer, color.r * 255, color.g, color.b * 255, color.a * 255);
-
-    SDL_RenderDrawPoint(m_pRenderer, p.x, p.y);
+    // Single-pixel fill replaces SDL_RenderDrawPoint. Unreachable today: the drawer only sets e_shapeBit, so Box2D never calls DrawPoint.
+    m_pRenderer->FillRect(RBRect{ (int)p.x, (int)p.y, 1, 1 }, RBColor{ (uint8_t)(color.r * 255), (uint8_t)color.g, (uint8_t)(color.b * 255), (uint8_t)(color.a * 255) }, RBBlend::None);
 }
 
-void PhysicsDebugDrawer::PrepareForDraw(SDL_Renderer* pRenderer, std::shared_ptr<CameraNode> pCamera)
+void PhysicsDebugDrawer::PrepareForDraw(RenderBackend* pRenderer, std::shared_ptr<CameraNode> pCamera)
 {
     assert(pRenderer);
     assert(pCamera);

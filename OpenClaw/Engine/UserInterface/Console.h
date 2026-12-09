@@ -1,3 +1,4 @@
+#include "../Graphics/Backend/RenderBackend.h"
 #ifndef CONSOLE_H_
 #define CONSOLE_H_
 
@@ -52,12 +53,12 @@ class ConsoleLine;
 class Console
 {
 public:
-    Console(uint16_t width, uint16_t height, TTF_Font* font, SDL_Renderer* renderer, const char* backgroundResource = NULL);
-    Console(const ConsoleConfig* const pConsoleConfig, SDL_Renderer* pRenderer, SDL_Window* pWindow);
+    Console(uint16_t width, uint16_t height, TTF_Font* font, RenderBackend* renderer, const char* backgroundResource = NULL);
+    Console(const ConsoleConfig* const pConsoleConfig, RenderBackend* pRenderer, SDL_Window* pWindow);
     ~Console();
 
     void OnUpdate(uint32_t msDiff);
-    void OnRender(SDL_Renderer* renderer);
+    void OnRender(RenderBackend* renderer);
     bool OnEvent(SDL_Event& event);
 
     void AddLine(std::string text, SDL_Color color);
@@ -88,9 +89,9 @@ public:
     void AddAutocompleteCommand(const char* command);
 
 private:
-    void RenderBackground(SDL_Renderer* renderer);
-    void RenderCommandHistory(SDL_Renderer* renderer);
-    void RenderCurrentCommand(SDL_Renderer* renderer);
+    void RenderBackground(RenderBackend* renderer);
+    void RenderCommandHistory(RenderBackend* renderer);
+    void RenderCurrentCommand(RenderBackend* renderer);
 
     void CommitCurrentCommand();
     void ScrollUp(int16_t distanceY);
@@ -120,7 +121,7 @@ private:
     uint16_t m_CommandPromptOffsetY;
     double m_ConsosleToggleSpeed;
 
-    SDL_Renderer* m_pRenderer;
+    RenderBackend* m_pRenderer;
     SDL_Window* m_pWindow;
 
     std::string _commandPrompt;
@@ -131,7 +132,7 @@ private:
     std::vector<uint16_t> _autcompletedCommandsIdxs;
     bool _autocompleted;
 
-    SDL_Texture* _backgroundTexture;
+    RBTexture _backgroundTexture;
 
     void(*_handler)(const char*, void*);
     void* _handlerUserData;

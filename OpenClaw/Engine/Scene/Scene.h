@@ -1,3 +1,4 @@
+#include "../Graphics/Backend/RenderBackend.h"
 #ifndef __SCENE_H__
 #define __SCENE_H__
 
@@ -7,7 +8,7 @@
 class Scene
 {
 public:
-    Scene(SDL_Renderer* renderer);
+    Scene(RenderBackend* renderer);
     virtual ~Scene();
 
     void OnRender();
@@ -21,7 +22,7 @@ public:
     inline void SetCamera(shared_ptr<CameraNode> camera) { m_pCamera = camera; }
     inline const shared_ptr<CameraNode> GetCamera() const { return m_pCamera; }
 
-    inline SDL_Renderer* GetRenderer() { return m_pRenderer; }
+    inline RenderBackend* GetRenderer() { return m_pRenderer; }
 
     void SortSceneNodesByZCoord();
 
@@ -34,7 +35,7 @@ public:
 protected:
     shared_ptr<SceneNode>   m_pRoot;
     shared_ptr<CameraNode>  m_pCamera;
-    SDL_Renderer*           m_pRenderer;
+    RenderBackend*           m_pRenderer;
 
     SceneActorMap           m_ActorMap;
 

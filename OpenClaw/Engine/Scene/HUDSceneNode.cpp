@@ -68,7 +68,7 @@ void SDL2HUDSceneNode::VRender(Scene* pScene)
         actorImage->GetHeight()
     };
 
-    SDL_Renderer* renderer = pScene->GetRenderer();
-    SDL_RenderCopyEx(renderer, actorImage->GetTexture(), NULL, &renderRect, 0, NULL,
-        hrc->IsMirrored() ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    RenderBackend* renderer = pScene->GetRenderer();
+    renderer->Copy(actorImage->GetTexture(), NULL, RBRectFrom(renderRect),
+        hrc->IsMirrored() ? RBFlip::Horizontal : RBFlip::None);
 }

@@ -463,39 +463,29 @@ namespace Util
         return SDL_CreateRGBSurface(flags, width, height, depth, rmask, gmask, bmask, amask);
     }
 
-    SDL_Texture* CreateSDLTextureFromRenderer(int rendererWidth, int rendererHeight, SDL_Renderer* pRenderer)
-    {
-        SDL_Surface* pSurface = CreateRGBSurface(0, rendererWidth, rendererHeight, 32);
-        SDL_RenderReadPixels(pRenderer, NULL, SDL_PIXELFORMAT_ARGB8888, pSurface->pixels, pSurface->pitch);
-        SDL_Texture* pTextureRect = SDL_CreateTextureFromSurface(pRenderer, pSurface);
-
-        SDL_FreeSurface(pSurface);
-        return pTextureRect;
-    }
-
-    SDL_Texture* CreateSDLTextureRect(int width, int height, SDL_Color color, SDL_Renderer* pRenderer)
+    RBTexture CreateSDLTextureRect(int width, int height, SDL_Color color, RenderBackend* pRenderer)
     {
         SDL_Surface* pSurface = SDL_CreateRGBSurface(0, width, height, 32, 0, 0, 0, 0);
         SDL_FillRect(pSurface, NULL, SDL_MapRGB(pSurface->format, color.r, color.g, color.b));
-        SDL_Texture* pTextureRect = SDL_CreateTextureFromSurface(pRenderer, pSurface);
+        RBTexture pTextureRect = RBCreateTextureFromSurface(pRenderer, pSurface);
 
         SDL_FreeSurface(pSurface);
         return pTextureRect;
     }
 
-    SDL_Texture* CreateSDLTextureRect(int width, int height, SDL_Color color, SDL_Renderer* pRenderer, uint8_t alpha)
+    RBTexture CreateSDLTextureRect(int width, int height, SDL_Color color, RenderBackend* pRenderer, uint8_t alpha)
     {
         SDL_Surface* pSurface = CreateRGBSurface(0, width, height, 32);
         SDL_FillRect(pSurface, NULL, SDL_MapRGBA(pSurface->format, color.r, color.g, color.b, alpha));
-        SDL_Texture* pTextureRect = SDL_CreateTextureFromSurface(pRenderer, pSurface);
+        RBTexture pTextureRect = RBCreateTextureFromSurface(pRenderer, pSurface);
 
         SDL_FreeSurface(pSurface);
 
         return pTextureRect;
     }
 
-    void RenderForcePresent(SDL_Renderer* pRenderer) {
-        SDL_RenderPresent(pRenderer);
+    void RenderForcePresent(RenderBackend* pRenderer) {
+        pRenderer->Present();
 #ifdef __EMSCRIPTEN__
         // Update screen manually. SDL_RenderPresent does nothing.
         emscripten_sleep(0);

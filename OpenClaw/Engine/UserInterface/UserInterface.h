@@ -1,3 +1,4 @@
+#include "../Graphics/Backend/RenderBackend.h"
 #ifndef __USERINTERFACE_H__
 #define __USERINTERFACE_H__
 
@@ -12,7 +13,7 @@
 class ScreenElementScene : public IScreenElement, public Scene
 {
 public:
-    ScreenElementScene(SDL_Renderer* pRenderer) : Scene(pRenderer) { }
+    ScreenElementScene(RenderBackend* pRenderer) : Scene(pRenderer) { }
     virtual ~ScreenElementScene() { }
 
     // IScreenElement implementation
@@ -128,7 +129,7 @@ typedef std::map<MenuPage, shared_ptr<ScreenElementMenuPage>> MenuPageMap;
 class ScreenElementMenu : public IScreenElement
 {
 public:
-    ScreenElementMenu(SDL_Renderer* pRenderer);
+    ScreenElementMenu(RenderBackend* pRenderer);
     virtual ~ScreenElementMenu();
 
     // IScreenElement implementation
@@ -171,7 +172,7 @@ private:
     std::string m_BackgroundMusicPath;
 
     shared_ptr<Image> m_pBackground;
-    SDL_Renderer* m_pRenderer;
+    RenderBackend* m_pRenderer;
 
     MenuPageMap m_MenuPageMap;
     shared_ptr<ScreenElementMenuPage> m_pActiveMenuPage;
@@ -196,7 +197,7 @@ typedef std::map<SDL_Keycode, IEventDataPtr> KeyToEventMap;
 class ScreenElementMenuPage : public IScreenElement
 {
 public:
-    ScreenElementMenuPage(SDL_Renderer* pRenderer);
+    ScreenElementMenuPage(RenderBackend* pRenderer);
     virtual ~ScreenElementMenuPage();
 
     // IScreenElement implementation
@@ -232,7 +233,7 @@ private:
     MenuItemList m_MenuItems;
 
     shared_ptr<Image> m_pBackground;
-    SDL_Renderer* m_pRenderer;
+    RenderBackend* m_pRenderer;
 
     // Column navigation support
     int m_NumColumns;
@@ -313,7 +314,7 @@ class ScreenElementMenuItem : public IScreenElement
     //typedef std::vector<shared_ptr<MenuItemImageContainer>> MenuItemImageContainerList;
 
 public:
-    ScreenElementMenuItem(SDL_Renderer* pRenderer);
+    ScreenElementMenuItem(RenderBackend* pRenderer);
     virtual ~ScreenElementMenuItem();
 
     // IScreenElement implementation
@@ -368,7 +369,7 @@ private:
 
     MenuItemImageMap m_Images;
     //MenuItemImageContainerList m_MenuItemImageContainerList;
-    SDL_Renderer* m_pRenderer;
+    RenderBackend* m_pRenderer;
 
     MenuItemStateCondition m_StateCondition;
     std::string m_VisibilityConditionType;

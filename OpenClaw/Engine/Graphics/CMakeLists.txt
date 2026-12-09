@@ -15,6 +15,16 @@ target_sources(openclaw PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/IRenderer.h
 )
 
+# Render backend seam (all 2D drawing goes through RenderBackend)
+target_sources(openclaw PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/Backend/RenderBackend.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Backend/RenderBackend.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Backend/SdlRenderBackend.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Backend/SdlRenderBackend.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Backend/WebGPURenderBackend.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Backend/WebGPURenderBackend.cpp
+)
+
 # Generic graphics module (cross-platform interface)
 target_sources(openclaw PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Generic/IGenericRenderer.h

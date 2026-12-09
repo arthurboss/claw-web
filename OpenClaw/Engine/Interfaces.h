@@ -1,3 +1,4 @@
+#include "Graphics/Backend/RenderBackend.h"
 #ifndef __INTERFACES_H__
 #define __INTERFACES_H__
 
@@ -567,7 +568,7 @@ public:
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) = 0;
 
     // Debugging
-    virtual void VRenderDiagnostics(SDL_Renderer* pRenderer, std::shared_ptr<CameraNode> pCamera) = 0;
+    virtual void VRenderDiagnostics(RenderBackend* pRenderer, std::shared_ptr<CameraNode> pCamera) = 0;
 
     // Physics world modifiers
     virtual void VCreateTrigger(WeakActorPtr pActor, const Point& pos, Point& size, bool isStatic) = 0;

@@ -1,3 +1,4 @@
+#include "Backend/RenderBackend.h"
 #pragma once
 
 #include "GraphicsManager.h"
@@ -33,7 +34,7 @@ public:
     // Initialize/shutdown
     bool Initialize();
     #if !USE_WASM_RENDERER
-        bool Initialize(SDL_Renderer* existingRenderer); // Overload to use existing renderer (non-WASM only)
+        bool Initialize(RenderBackend* existingRenderer); // Overload to use existing renderer (non-WASM only)
     #endif
     void Shutdown();
     
