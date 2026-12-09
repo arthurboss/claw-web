@@ -180,11 +180,15 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let chroma = (maxc - minc) / max(maxc, 1e-4);
   let chroma_w = mix(0.5, 1.0, clamp(chroma, 0.0, 1.0));
 
-  lin = lin * (1.0 + hdr.strength * mask * chroma_w);
+  // Warm emphasis: flames, gold and gems are red/orange/yellow (r well above b),
+  // so they get extra boost on top of the general one.
+  let warm = smoothstep(0.35, 0.85, (lin.r - lin.b) / max(lin.r, 1e-4));
+  lin = lin * (1.0 + hdr.strength * mask * chroma_w * (1.0 + 1.0 * warm));
 
   let luma = dot(lin, vec3f(0.2126, 0.7152, 0.0722));
   lin = mix(vec3f(luma), lin, hdr.saturation);
-  lin = max(lin + glow * hdr.bloom, vec3f(0.0));
+  let gwarm = smoothstep(0.35, 0.85, (glow.r - glow.b) / max(glow.r, 1e-4));
+  lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm), vec3f(0.0));
 
   let m = mix(hdr.textScale, 1.0, textureSampleLevel(maskTex, srcSampler, bin.uv, 0.0).r);
   return vec4f(mix(texel.rgb, linear_to_srgb(lin), m), texel.a);
