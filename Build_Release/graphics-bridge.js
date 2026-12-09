@@ -46,13 +46,6 @@ class WebGLBridge {
      */
     initialize() {
         try {
-            // ?renderer=webgpu: #canvas belongs to the WebGPU backend. A WebGL context here would make
-            // the canvas unusable for WebGPU, so do not request one.
-            if (new URLSearchParams(location.search).get('renderer') === 'webgpu') {
-                console.info('[WebGLBridge] skipped: renderer=webgpu owns #canvas');
-                return false;
-            }
-
             // Get the canvas from the Emscripten module
             if (typeof Module !== 'undefined' && Module.canvas) {
                 this.canvas = Module.canvas;
@@ -60,7 +53,7 @@ class WebGLBridge {
                 console.error('[WebGLBridge] Module.canvas not found');
                 return false;
             }
-
+            
             // Create WebGL context
             this.gl = this.canvas.getContext('webgl2') || 
                       this.canvas.getContext('webgl') ||

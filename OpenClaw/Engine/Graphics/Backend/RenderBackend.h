@@ -68,8 +68,8 @@ inline RBRect RBRectFrom(const TRect& r) { return RBRect{ r.x, r.y, r.w, r.h }; 
 struct SDL_Window;
 struct SDL_Surface;
 
-// Chooses and initialises the backend for the process. The URL option ?renderer=webgpu selects the WebGPU
-// backend; if that fails before it touches #canvas, the SDL backend is used instead (with a console warning).
+// Chooses and initialises the backend for the process. WebGPU is the default; ?renderer=sdl (or webgl)
+// forces the SDL backend. If WebGPU cannot work in the client, the SDL backend is used instead (with a console warning).
 // Returns nullptr when the chosen backend cannot be initialised.
 std::unique_ptr<RenderBackend> CreateRenderBackend(SDL_Window* window, int width, int height, bool vsync);
 

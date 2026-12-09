@@ -13,13 +13,31 @@
 
 namespace {
 
-// True when the page URL carries ?renderer=webgpu. Any other value, or no option, keeps the SDL backend.
+// WebGPU is the default. ?renderer=sdl (or ?renderer=webgl) forces the SDL/WebGL2 backend instead.
 bool RequestsWebGPURenderer()
 {
 #ifdef __EMSCRIPTEN__
     return EM_ASM_INT({
         try {
-            return new URLSearchParams(location.search).get('renderer') === 'webgpu' ? 1 : 0;
+            var r = new URLSearchParams(location.search).get('renderer');
+            return (r === 'sdl' || r === 'webgl') ? 0 : 1;
+        } catch (e) {
+            return 1;
+        }
+    }) != 0;
+#else
+    return false;
+#endif
+}
+
+// navigator.gpu must exist and expose requestAdapter. A bare 'gpu' in navigator check is not enough: some
+// browsers define the property as undefined or null, and entering WebGPU Init then hangs.
+bool BrowserHasWebGPU()
+{
+#ifdef __EMSCRIPTEN__
+    return EM_ASM_INT({
+        try {
+            return (navigator.gpu && typeof navigator.gpu.requestAdapter === 'function') ? 1 : 0;
         } catch (e) {
             return 0;
         }
@@ -29,13 +47,64 @@ bool RequestsWebGPURenderer()
 #endif
 }
 
-bool BrowserHasWebGPU()
-{
+}  // namespace
+
 #ifdef __EMSCRIPTEN__
-    return EM_ASM_INT({ return ('gpu' in navigator) ? 1 : 0; }) != 0;
-#else
-    return false;
+// Probes WebGPU on a throwaway device and a detached canvas, so #canvas is never bound to a WebGPU
+// context unless the full surface setup is known to work. Every await is bounded; any exception is 0.
+// Returns 1 when the probe passes, 0 otherwise. Needs ASYNCIFY.
+EM_ASYNC_JS(int, openclaw_probe_webgpu, (), {
+    const timeoutMs = 3000;
+    const bounded = (promise, what) => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(what + ' timed out')), timeoutMs);
+        promise.then((value) => { clearTimeout(timer); resolve(value); },
+                     (err) => { clearTimeout(timer); reject(err); });
+    });
+    let device = null;
+    try {
+        const adapter = await bounded(navigator.gpu.requestAdapter(), 'requestAdapter');
+        if (!adapter) return 0;
+        device = await bounded(adapter.requestDevice(), 'requestDevice');
+        if (!device) return 0;
+        const canvas = document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        const ctx = canvas.getContext('webgpu');
+        if (!ctx) return 0;
+        ctx.configure({
+            device: device,
+            format: 'rgba16float',
+            colorSpace: 'srgb',
+            toneMapping: { mode: 'extended' },
+            alphaMode: 'opaque'
+        });
+        ctx.unconfigure();
+        return 1;
+    } catch (e) {
+        console.warn('[render] webgpu probe failed:', e && e.message ? e.message : e);
+        return 0;
+    } finally {
+        if (device) {
+            try { device.destroy(); } catch (e) { /* already gone */ }
+        }
+    }
+});
 #endif
+
+namespace {
+
+// Returns nullptr when WebGPU looks usable, otherwise a short reason for the fallback warning.
+const char* WebGPUUnavailableReason()
+{
+    if (!BrowserHasWebGPU()) {
+        return "navigator.gpu is missing or unusable";
+    }
+#ifdef __EMSCRIPTEN__
+    if (openclaw_probe_webgpu() == 0) {
+        return "adapter, device or rgba16float canvas probe failed";
+    }
+#endif
+    return nullptr;
 }
 
 }  // namespace
@@ -43,15 +112,17 @@ bool BrowserHasWebGPU()
 std::unique_ptr<RenderBackend> CreateRenderBackend(SDL_Window* window, int width, int height, bool vsync)
 {
     if (RequestsWebGPURenderer()) {
-        // WebGPU init runs before anything touches #canvas, so a failure there leaves the canvas free for SDL.
-        std::unique_ptr<RenderBackend> gpu(new WebGPURenderBackend());
-        if (BrowserHasWebGPU() && gpu->Init(width, height, vsync)) {
-            printf("[render] backend: %s\n", gpu->Name());
-            return gpu;
+        // The probe and Init both run before anything binds #canvas, so any failure leaves it free for SDL.
+        const char* reason = WebGPUUnavailableReason();
+        if (reason == nullptr) {
+            std::unique_ptr<RenderBackend> gpu(new WebGPURenderBackend());
+            if (gpu->Init(width, height, vsync)) {
+                printf("[render] backend: %s\n", gpu->Name());
+                return gpu;
+            }
+            reason = "WebGPU init failed, see messages above";
         }
-        fprintf(stderr, "[render] WARNING: ?renderer=webgpu requested but WebGPU is unavailable (%s); "
-                        "falling back to the SDL backend\n",
-                BrowserHasWebGPU() ? "adapter, device or canvas setup failed" : "navigator.gpu is missing");
+        fprintf(stderr, "[render] WARNING: webgpu unavailable (%s); falling back to sdl\n", reason);
     }
 
     std::unique_ptr<RenderBackend> sdl(new SdlRenderBackend(window));

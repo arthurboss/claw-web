@@ -173,21 +173,31 @@ struct Op {
     Viewport vp{0, 0, 0, 0};
 };
 
+// Heap-allocated so a callback that fires after Init gave up never writes into a dead stack frame.
+// If the caller times out it sets `abandoned` and the callback frees the request (and any object it
+// returns) when it eventually fires.
 struct AdapterRequest {
     bool done = false;
     bool ok = false;
+    bool abandoned = false;
     WGPUAdapter adapter = nullptr;
 };
 
 struct DeviceRequest {
     bool done = false;
     bool ok = false;
+    bool abandoned = false;
     WGPUDevice device = nullptr;
 };
 
 void OnAdapter(WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message,
                void* userdata1, void* /*userdata2*/) {
     auto* req = static_cast<AdapterRequest*>(userdata1);
+    if (req->abandoned) {
+        if (adapter) wgpuAdapterRelease(adapter);
+        delete req;
+        return;
+    }
     req->done = true;
     if (status != WGPURequestAdapterStatus_Success || adapter == nullptr) {
         fprintf(stderr, "WebGPU backend: requestAdapter failed: %s\n", ToStd(message).c_str());
@@ -200,6 +210,14 @@ void OnAdapter(WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringV
 void OnDevice(WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message,
               void* userdata1, void* /*userdata2*/) {
     auto* req = static_cast<DeviceRequest*>(userdata1);
+    if (req->abandoned) {
+        if (device) {
+            wgpuDeviceDestroy(device);
+            wgpuDeviceRelease(device);
+        }
+        delete req;
+        return;
+    }
     req->done = true;
     if (status != WGPURequestDeviceStatus_Success || device == nullptr) {
         fprintf(stderr, "WebGPU backend: requestDevice failed: %s\n", ToStd(message).c_str());
@@ -802,21 +820,29 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
 
     // Adapter and device come first, without a surface. A canvas can hold only one context type, so nothing
     // before the surface below may bind #canvas: if these steps fail, the caller falls back to WebGL on #canvas.
-    AdapterRequest adapterReq;
+    auto* adapterReq = new AdapterRequest();
     WGPURequestAdapterOptions adapterOptions = {};
     WGPURequestAdapterCallbackInfo adapterCb = {};
     adapterCb.mode = WGPUCallbackMode_AllowSpontaneous;
     adapterCb.callback = OnAdapter;
-    adapterCb.userdata1 = &adapterReq;
+    adapterCb.userdata1 = adapterReq;
     wgpuInstanceRequestAdapter(s.instance, &adapterOptions, adapterCb);
-    if (!s.WaitUntil([&] { return adapterReq.done; }) || !adapterReq.ok) {
+    if (!s.WaitUntil([adapterReq] { return adapterReq->done; })) {
+        adapterReq->abandoned = true;  // OnAdapter frees it if it ever fires
+        fprintf(stderr, "WebGPU backend: no adapter (timed out)\n");
+        Shutdown();
+        return false;
+    }
+    const bool adapterOk = adapterReq->ok;
+    s.adapter = adapterReq->adapter;
+    delete adapterReq;
+    if (!adapterOk) {
         fprintf(stderr, "WebGPU backend: no adapter\n");
         Shutdown();
         return false;
     }
-    s.adapter = adapterReq.adapter;
 
-    DeviceRequest deviceReq;
+    auto* deviceReq = new DeviceRequest();
     WGPUDeviceDescriptor deviceDesc = {};
     deviceDesc.label = SV("openclaw-device");
     deviceDesc.deviceLostCallbackInfo.mode = WGPUCallbackMode_AllowSpontaneous;
@@ -827,14 +853,22 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
     WGPURequestDeviceCallbackInfo deviceCb = {};
     deviceCb.mode = WGPUCallbackMode_AllowSpontaneous;
     deviceCb.callback = OnDevice;
-    deviceCb.userdata1 = &deviceReq;
+    deviceCb.userdata1 = deviceReq;
     wgpuAdapterRequestDevice(s.adapter, &deviceDesc, deviceCb);
-    if (!s.WaitUntil([&] { return deviceReq.done; }) || !deviceReq.ok) {
+    if (!s.WaitUntil([deviceReq] { return deviceReq->done; })) {
+        deviceReq->abandoned = true;  // OnDevice releases a late device and frees the request
+        fprintf(stderr, "WebGPU backend: no device (timed out)\n");
+        Shutdown();
+        return false;
+    }
+    const bool deviceOk = deviceReq->ok;
+    s.device = deviceReq->device;
+    delete deviceReq;
+    if (!deviceOk) {
         fprintf(stderr, "WebGPU backend: no device\n");
         Shutdown();
         return false;
     }
-    s.device = deviceReq.device;
     s.queue = wgpuDeviceGetQueue(s.device);
 
     // Binds #canvas to a WebGPU context. From here on a failure cannot fall back to WebGL on the same canvas.
