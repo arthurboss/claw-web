@@ -243,7 +243,15 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Letter fill: text pixels that are themselves bright. The dim halo around them stays untouched.
   let fill = (1.0 - m) * smoothstep(0.35, 0.8, maxc);
   let glowMask = mix(0.12, 1.0, mnear) * (1.0 - fill) + 0.7 * fill;
-  lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask, vec3f(0.0));
+  // Glow only what deserves it: warm light (gold, flames), saturated light (powers, gems) and very
+  // bright light (lamps). Everything else, e.g. neutral highlights and pale text, keeps 20%.
+  let gmax = max(glow.r, max(glow.g, glow.b));
+  let gmin = min(glow.r, min(glow.g, glow.b));
+  let gsat = smoothstep(0.35, 0.7, (gmax - gmin) / max(gmax, 1e-4)) * smoothstep(0.03, 0.12, gmax);
+  let gbright = smoothstep(0.6, 1.2, gmax);
+  let worthy = max(max(gwarm, gsat), gbright);
+  let glowScale = mix(0.2, 1.0, worthy);
+  lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
   // gradients once the display quantises. Uncorrelated per channel, and zero-mean so it adds no tint.
