@@ -239,7 +239,7 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let peak = mix(mix(max(hdr.textScale, 1.0), kPeak, m), 1.6, charW);
   // Extra warm emphasis only on bright warm pixels (flames, gold), never on UI text or dim backgrounds.
   let warmBoost = warm * smoothstep(0.4, 0.9, maxc) * m;
-  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + warmBoost + 1.5 * glowW * warm) * mix(0.3, 1.0, m) * mix(1.0, 0.5, charW);
+  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + warmBoost) * mix(0.3, 1.0, m) * mix(1.0, 0.5, charW);
   gain = max(1.0, softcap(maxc * gain, peak) / max(maxc, 1e-4));
   lin = lin * gain;
 
@@ -310,7 +310,10 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Nothing near a character glows (player and enemies), even next to a light.
   // Magic is exempt (it flies out of and sparkles around the player) and gets its own boost.
   // Fire and explosions get four times the glow slider's value.
-  var glowScale = lit * mix(0.8, 3.5, worthy) * (1.0 - charNear * (1.0 - magicW)) *
+  // Treasure, pickups and sparkles (narrow) glow at the slider's value; the colour-based multiplier is
+  // only for fire, magic and menu text, or gold blazes brighter than the flames.
+  let treasure = clamp(max(glowW, litNarrow) - max(wideW, litWide), 0.0, 1.0);
+  var glowScale = lit * mix(mix(0.8, 3.5, worthy), 1.0, treasure) * (1.0 - charNear * (1.0 - magicW)) *
                   mix(1.0, 4.0, wideW - magicW) * mix(1.0, 2.25, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
