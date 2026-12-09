@@ -23,7 +23,7 @@ waitForBackend().then((m) => {
   KEYS.forEach((k, i) => { params[k] = m._GetJSHdrParam(i); });
   params.enabled = params.enabled > 0.5;
   const push = () => m._OnJSHdrParams(params.strength, params.threshold, params.saturation, params.enabled ? 1 : 0, params.bloom, params.text);
-  const defaults = { strength: 2.0, threshold: 0.55, saturation: 1.15, enabled: true, bloom: 0.5, text: 0.4 };
+  const defaults = { strength: 2.0, threshold: 0.25, saturation: 1.15, enabled: true, bloom: 0.5, text: 0.4 };
   const ui = createHdrControls(document.getElementById('gameContainer') || document.body, params, push, defaults);
   ui.setStatus('WebGPU HDR: boost + glow');
 });

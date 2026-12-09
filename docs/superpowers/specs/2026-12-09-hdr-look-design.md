@@ -38,7 +38,7 @@ Values from `Build_Release/hdr-poc.js` (the `params` object) and `hdr-poc-shader
 | Parameter | Start value | Range (UI) | Meaning |
 | --- | --- | --- | --- |
 | `strength` | 2.0 | 0 to 6 | Boost gain: `lin *= 1 + strength * mask * chroma_w`. Full mask and full chroma gives 3.0x. |
-| `threshold` | 0.55 | 0 to 0.95 | Linear luminance where the mask starts (`smoothstep(th, 1.0, maxc)`). |
+| `threshold` | 0.25 | 0 to 0.95 | Linear luminance where the mask starts (`smoothstep(th, 1.0, maxc)`). |
 | `saturation` | 1.15 | 0.8 to 1.6 | Saturation after boost, applied around BT.709 luma. |
 | `chroma_w` | 0.5 to 1.0 | fixed | Neutral pixels get half the boost; saturated pixels get the full boost. |
 | Bloom threshold | 0.85 | fixed (not built) | Linear luminance, measured before the boost. Only the brightest pixels bleed. |
@@ -64,7 +64,7 @@ All values are read once at start-up. Out-of-range or non-numeric values fall ba
 | --- | --- | --- |
 | `?hdr=0` | HDR on (once accepted) | Overlay not created. Output equals the no-overlay build. |
 | `?hdrstrength=<0..6>` | 2.0 | Overrides `strength`. |
-| `?hdrthreshold=<0..0.95>` | 0.55 | Overrides `threshold`. |
+| `?hdrthreshold=<0..0.95>` | 0.25 | Overrides `threshold`. |
 | `?hdrsat=<0.8..1.6>` | 1.15 | Overrides `saturation`. |
 | `?bloom=0` | bloom on (once built) | Skips the bloom passes. |
 | `?bloomintensity=<0..1>` | 0.30 | Overrides bloom intensity. |

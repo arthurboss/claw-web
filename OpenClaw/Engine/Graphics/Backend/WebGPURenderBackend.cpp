@@ -337,7 +337,7 @@ struct WebGPUBackendState {
 
     // HDR boost settings (see SetHdrParams). Defaults match the POC tuning.
     float hdrStrength = 2.0f;
-    float hdrThreshold = 0.55f;
+    float hdrThreshold = 0.25f;
     float hdrSaturation = 1.15f;
     bool hdrEnabled = true;
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op
