@@ -129,6 +129,9 @@ struct HdrParams {
 @group(0) @binding(4) var bloomSampler: sampler;
 @group(0) @binding(5) var maskTex: texture_2d<f32>;
 
+// Linear value the brightest channel may reach (3.0 = about 3x SDR white; display headroom permitting).
+const kPeak: f32 = 3.0;
+
 fn srgb_to_linear(c: vec3f) -> vec3f {
   let x = max(c, vec3f(0.0));
   let lo = x / 12.92;
@@ -188,10 +191,19 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Warm emphasis: flames, gold and gems are red/orange/yellow (r well above b),
   // so they get extra boost on top of the general one.
   let warm = smoothstep(0.35, 0.85, (lin.r - lin.b) / max(lin.r, 1e-4));
-  lin = lin * (1.0 + hdr.strength * mask * chroma_w * (1.0 + 1.0 * warm));
+  // One gain for all three channels, so chromaticity (hue) is untouched. The brightest channel is
+  // capped at kPeak (linear, 1.0 = SDR white); gain never drops below 1.
+  var gain = 1.0 + hdr.strength * mask * chroma_w * (1.0 + 1.0 * warm);
+  gain = max(1.0, min(gain, kPeak / max(maxc, 1e-4)));
+  lin = lin * gain;
 
+  // Saturation about luma. When boosting past 1, limit it so no channel goes negative: clamping a
+  // negative channel to 0 would shift hue, so the dark channel stops at 0 instead.
   let luma = dot(lin, vec3f(0.2126, 0.7152, 0.0722));
-  lin = mix(vec3f(luma), lin, hdr.saturation);
+  let minl = min(lin.r, min(lin.g, lin.b));
+  let satLimit = luma / max(luma - minl, 1e-5);
+  let sat = select(hdr.saturation, min(hdr.saturation, satLimit), hdr.saturation > 1.0);
+  lin = mix(vec3f(luma), lin, sat);
   let gwarm = smoothstep(0.35, 0.85, (glow.r - glow.b) / max(glow.r, 1e-4));
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm), vec3f(0.0));
 

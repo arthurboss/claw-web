@@ -92,7 +92,7 @@ Steps:
 
 - **Mask (which pixels get boosted).** `maxc` is the largest linear channel. `mask = smoothstep(threshold, 1.0, maxc)`. The threshold is clamped to 0.999 so the `smoothstep` edges stay ordered.
 - **Chroma weight.** `chroma = (maxc - minc) / maxc` is 0 for grey and 1 for fully saturated. `chroma_w = mix(0.5, 1.0, chroma)`. Neutral pixels get half the boost, saturated ones the full boost.
-- **Boost.** `lin *= 1 + strength * mask * chroma_w * (...)`. The `(...)` term is the optional warm/gold hue weighting (see below). It adds more boost to red/orange-dominant pixels.
+- **Boost.** `lin *= 1 + strength * mask * chroma_w * (...)`. The `(...)` term is the optional warm/gold hue weighting (see below). It adds more boost to red/orange-dominant pixels. The gain is one scalar for all three channels, so hue is preserved, and it is capped so the brightest channel never exceeds `kPeak` (3.0 linear, about 3x SDR white). Saturation above 1 is limited so no channel goes negative, since clamping a negative channel would shift hue.
 - **Saturation.** `lin = mix(luma, lin, saturation)`, with luma from BT.709 weights.
 - **Glow.** `lin = max(lin + glow * bloom * (...), 0)`. The glow carries the same optional warm weighting, computed from the glow's own colour.
 - **Output.** `mix(texel.rgb, linear_to_srgb(lin), m)`, where `m` comes from the mask (section 6). `linear_to_srgb` is not clamped, so values above 1.0 reach the `rgba16float` canvas. Keep it that way. Clamping here removes the HDR range.
