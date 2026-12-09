@@ -24,6 +24,7 @@ waitForBackend().then((m) => {
   const params = {};
   KEYS.forEach((k, i) => { params[k] = m._GetJSHdrParam(i); });
   params.enabled = params.enabled > 0.5;
+  if (!(params.text >= 1)) params.text = 1.3;
   const apply = () => m._OnJSHdrParams(params.strength, params.threshold, params.saturation, params.enabled ? 1 : 0, params.bloom, params.text);
   // Persist user adjustments; explicit URL overrides (?hdr=, ?bloom=...) win over saved values.
   const urlOverride = [...new URLSearchParams(location.search).keys()].some((k) => /^(hdr(?!ui)|bloom)/.test(k));
@@ -36,6 +37,7 @@ waitForBackend().then((m) => {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved) {
         KEYS.forEach((k) => {
+          if (k === 'text' && !(saved[k] >= 1)) return;  // older saves used a 0-1 scale
           if (k === 'enabled') { if (typeof saved[k] === 'boolean') params[k] = saved[k]; }
           else if (Number.isFinite(saved[k])) params[k] = saved[k];
         });
@@ -44,7 +46,7 @@ waitForBackend().then((m) => {
     } catch (e) { /* ignore corrupt saved value */ }
   }
   const isAndroid = /Android/i.test(navigator.userAgent || '');
-  const defaults = { strength: 2.0, threshold: 0.25, saturation: 1.15, enabled: true, bloom: isAndroid ? 0.3 : 0.5, text: 0.4 };
+  const defaults = { strength: 2.0, threshold: 0.25, saturation: 1.15, enabled: true, bloom: isAndroid ? 0.3 : 0.5, text: 1.3 };
   const ui = createHdrControls(document.getElementById('gameContainer') || document.body, params, push, defaults);
   ui.setStatus('WebGPU HDR: boost + glow');
 });
