@@ -75,7 +75,7 @@ const SLIDERS = [
   { key: 'strength', label: 'strength', min: 0, max: 6, step: 0.1, decimals: 1 },
   { key: 'threshold', label: 'threshold', min: 0, max: 0.95, step: 0.01, decimals: 2 },
   { key: 'saturation', label: 'saturation', min: 0.8, max: 1.6, step: 0.01, decimals: 2 },
-  { key: 'bloom', label: 'glow', min: 0, max: 2, step: 0.05, decimals: 2 },
+  { key: 'bloom', label: 'glow', min: 0, max: 0.4, step: 0.01, decimals: 2 },
   { key: 'text', label: 'text peak', min: 1, max: 3, step: 0.05, decimals: 2 },
 ];
 
