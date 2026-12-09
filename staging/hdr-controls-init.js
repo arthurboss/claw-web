@@ -5,6 +5,8 @@ import { createHdrControls } from './hdr-controls.js';
 const KEYS = ['strength', 'threshold', 'saturation', 'enabled', 'bloom', 'text'];
 
 const STORE_KEY = 'clawHdrParams';
+// Bumped when the glow default changes, so a previously saved glow value gives way to the new default.
+const GLOW_REV = 2;
 
 function waitForBackend() {
   return new Promise((resolve) => {
@@ -30,7 +32,7 @@ waitForBackend().then((m) => {
   const urlOverride = [...new URLSearchParams(location.search).keys()].some((k) => /^(hdr(?!ui)|bloom)/.test(k));
   const push = () => {
     apply();
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(params)); } catch (e) { /* storage unavailable */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...params, glowRev: GLOW_REV })); } catch (e) { /* storage unavailable */ }
   };
   if (!urlOverride) {
     try {
@@ -39,15 +41,14 @@ waitForBackend().then((m) => {
         KEYS.forEach((k) => {
           if (k === 'text' && !(saved[k] >= 1)) return;  // older saves used a 0-1 scale
           if (k === 'enabled') { if (typeof saved[k] === 'boolean') params[k] = saved[k]; }
-          else if (k === 'bloom') { if (Number.isFinite(saved[k])) params[k] = Math.min(saved[k], 0.2); }  // old saves went to 2
+          else if (k === 'bloom') { if (saved.glowRev === GLOW_REV && Number.isFinite(saved[k])) params[k] = Math.min(saved[k], 0.2); }
           else if (Number.isFinite(saved[k])) params[k] = saved[k];
         });
         apply();
       }
     } catch (e) { /* ignore corrupt saved value */ }
   }
-  const isAndroid = /Android/i.test(navigator.userAgent || '');
-  const defaults = { strength: 2.0, threshold: 0.05, saturation: 1.15, enabled: true, bloom: isAndroid ? 0.12 : 0.15, text: 1.3 };
+  const defaults = { strength: 2.0, threshold: 0.05, saturation: 1.15, enabled: true, bloom: 0.08, text: 1.3 };
   const ui = createHdrControls(document.getElementById('gameContainer') || document.body, params, push, defaults);
   ui.setStatus('WebGPU HDR: boost + glow');
 
