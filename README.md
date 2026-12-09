@@ -19,7 +19,7 @@ The default renderer is WebGPU. It draws the game as before, then a final pass w
 
 - Needs a Chromium-based browser with WebGPU HDR canvas support and an HDR-capable display to see the effect
 - The source art is 8-bit SDR, so the highlights are an authored enhancement, not native HDR content
-- `?hdr=0` turns the boost off, `?renderer=sdl` switches to the SDL/WebGL2 path, and `?hdrui` shows live tuning sliders
+- `?hdr=0` turns the boost off, `?renderer=sdl` switches to the SDL/WebGL2 path, and `?hdrui=0` hides the live tuning sliders (shown by default)
 
 See [HDR rendering](docs/HDR.md) for the pipeline and tuning reference.
 

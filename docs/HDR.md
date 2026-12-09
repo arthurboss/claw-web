@@ -6,7 +6,7 @@ Code lives in:
 
 - `OpenClaw/Engine/Graphics/Backend/WebGPURenderBackend.cpp`: surface setup, the blit shader (`kBlitShader`), per-frame encode, URL and JS hooks
 - `OpenClaw/Engine/Graphics/Backend/WebGPUBloom.{h,cpp}`: glow passes
-- `Build_Release/hdr-controls.js` and `hdr-controls-init.js`: live tuning panel (`?hdrui`)
+- `Build_Release/hdr-controls.js` and `hdr-controls-init.js`: live tuning panel (hide with `?hdrui=0`)
 - `CMakeLists.txt`: Emscripten port and exported functions
 
 ## 1. Overview
@@ -132,9 +132,9 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 | `?bloom=0` | on | Sets glow intensity to 0. |
 | `?bloomintensity=<0..>` | 0.5 | Glow intensity. |
 | `?renderer=sdl` | WebGPU | Uses the SDL/WebGL2 renderer. Also `?renderer=webgl`. |
-| `?hdrui` | off | Loads the live sliders panel. |
+| `?hdrui=0` | panel shown | Hides the live sliders panel. |
 
-**Live panel (`?hdrui`).** Sliders for strength, threshold, saturation, glow, and text HDR, plus an HDR toggle and reset. Shift+H toggles HDR, but only when `?hdrui` is set, because the key handler lives in `hdr-controls.js`, which only loads with that flag. The panel is a no-op on the SDL/WebGL fallback.
+**Live panel (default on; `?hdrui=0` hides it).** Sliders for strength, threshold, saturation, glow, and text HDR, plus an HDR toggle and reset. Shift+H toggles HDR, but only while the panel is loaded, because the key handler lives in `hdr-controls.js`. The panel is a no-op on the SDL/WebGL fallback.
 
 **Testing loop:**
 
