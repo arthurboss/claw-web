@@ -39,7 +39,7 @@ waitForBackend().then((m) => {
         KEYS.forEach((k) => {
           if (k === 'text' && !(saved[k] >= 1)) return;  // older saves used a 0-1 scale
           if (k === 'enabled') { if (typeof saved[k] === 'boolean') params[k] = saved[k]; }
-          else if (k === 'bloom') { if (Number.isFinite(saved[k])) params[k] = Math.min(saved[k], 0.4); }  // old saves went to 2
+          else if (k === 'bloom') { if (Number.isFinite(saved[k])) params[k] = Math.min(saved[k], 0.2); }  // old saves went to 2
           else if (Number.isFinite(saved[k])) params[k] = saved[k];
         });
         apply();
@@ -47,7 +47,7 @@ waitForBackend().then((m) => {
     } catch (e) { /* ignore corrupt saved value */ }
   }
   const isAndroid = /Android/i.test(navigator.userAgent || '');
-  const defaults = { strength: 2.0, threshold: 0.05, saturation: 1.15, enabled: true, bloom: isAndroid ? 0.2 : 0.25, text: 1.3 };
+  const defaults = { strength: 2.0, threshold: 0.05, saturation: 1.15, enabled: true, bloom: isAndroid ? 0.12 : 0.15, text: 1.3 };
   const ui = createHdrControls(document.getElementById('gameContainer') || document.body, params, push, defaults);
   ui.setStatus('WebGPU HDR: boost + glow');
 });
