@@ -15,9 +15,9 @@
 //  - Opaque (RGB) textures get alpha 1.0 in the shader, so they are uploaded with alpha 255.
 //  - BLEND: colour = src*srcA + dst*(1-srcA); alpha = srcA + dst*(1-srcA).
 //
-// Output path: draws land in an rgba8unorm target (same quantisation as SDL's 8-bit framebuffer),
-// and Present blits that target to the rgba16float canvas with nearest sampling. With HDR disabled
-// the blit writes the same encoded values, so output stays SDR-identical. With HDR enabled the blit
+// Output path: draws land in an rgba16float target (sRGB-encoded values, no 8-bit banding), and
+// Present blits that target to the rgba16float canvas with nearest sampling. With HDR disabled
+// the blit writes the same encoded values, so output matches SDL to within ~1 LSB of blend rounding. With HDR enabled the blit
 // applies the colour boost from Build_Release/hdr-poc-shader.js (values above 1.0 reach the extended range).
 
 #include "WebGPURenderBackend.h"
@@ -53,7 +53,8 @@ namespace {
 
 constexpr const char* kCanvasSelector = "#canvas";
 constexpr WGPUTextureFormat kCanvasFormat = WGPUTextureFormat_RGBA16Float;
-constexpr WGPUTextureFormat kTargetFormat = WGPUTextureFormat_RGBA8Unorm;
+// 16-bit float scene target: no 8-bit banding before the HDR boost. Values stay sRGB-encoded.
+constexpr WGPUTextureFormat kTargetFormat = WGPUTextureFormat_RGBA16Float;
 constexpr double kInitTimeoutMs = 15000.0;
 constexpr uint64_t kUniformSize = 16;
 constexpr uint64_t kHdrUniformSize = 32;  // WGSL HdrParams: 5 f32 + vec3f padding
@@ -356,7 +357,7 @@ struct WebGPUBackendState {
     WGPUBuffer vertexBuffer = nullptr;
     uint64_t vertexCapacity = 0;
 
-    WGPUTexture target = nullptr;      // rgba8unorm, draw target, same size as the canvas
+    WGPUTexture target = nullptr;      // rgba16float, draw target, same size as the canvas
     WGPUTextureView targetView = nullptr;
     WGPUTexture maskTex = nullptr;     // r8unorm, 1 = apply HDR, 0 = UI text
     WGPUTextureView maskView = nullptr;

@@ -1,7 +1,7 @@
 // WebGPUBloom.h: glow (bloom) pass for the WebGPU render backend.
 //
 // Pipeline (all textures rgba16float, linear light):
-//   1. Bright pass: samples the rgba8unorm scene (sRGB-encoded values, as drawn), converts to
+//   1. Bright pass: samples the rgba16float scene (sRGB-encoded values, as drawn), converts to
 //      linear, keeps the part above a soft-knee threshold on the max channel. Output is half res.
 //   2. Dual-filter downsample: up to 4 levels, each half the previous (5-tap, 4 diagonal + centre).
 //   3. Dual-filter upsample: walks back up with additive blending into each level, so level 0
@@ -72,7 +72,7 @@ public:
     // the draw target). Safe to call repeatedly. Cheap enough to call on every resize.
     void Resize(int width, int height);
 
-    // Records the bright pass, downsample and upsample into `encoder`. sceneSrc is the rgba8unorm
+    // Records the bright pass, downsample and upsample into `encoder`. sceneSrc is the rgba16float
     // draw target view. The caller must not call this while a render pass on `encoder` is open.
     void Encode(WGPUCommandEncoder encoder, WGPUTextureView sceneSrc);
 
