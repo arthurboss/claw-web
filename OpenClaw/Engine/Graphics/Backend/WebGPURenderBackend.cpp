@@ -253,13 +253,13 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // Glow around menu text: the sprites carry their own baked halo, and bloom spilling onto the
   // background beside them shows up as a smudge next to that halo. Look for text within a few pixels:
   // pixels near text get little glow, and the glow moves into the letter fill (bright text pixels).
-  // Rings at 8, 16 and 28 px (bloom spill reaches that far); nearer text suppresses more.
+  // Rings at 3, 6 and 10 px: how far glow may spread from a lit sprite (and how far text suppresses it).
   let px = 1.0 / vec2f(textureDimensions(maskTex));
   var near = 0.0;
   var litNear = 0.0;
   for (var ring = 0; ring < 3; ring = ring + 1) {
-    let rad = select(select(28.0, 16.0, ring == 1), 8.0, ring == 0);
-    let wgt = select(select(0.65, 0.85, ring == 1), 1.0, ring == 0);
+    let rad = select(select(10.0, 6.0, ring == 1), 3.0, ring == 0);
+    let wgt = select(select(0.4, 0.7, ring == 1), 1.0, ring == 0);
     var rmin = 1.0;
     var lnear = 0.0;
     for (var k = 0; k < 8; k = k + 1) {
@@ -287,8 +287,8 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   let litSelf = max(glowW, magicW);
   // Bright letter fill of menu text lights up too (kept inside the letters by glowMask).
   let lit = max(max(litSelf, litNear * 0.85), fill * 0.8);
-  // Characters stay dark even when standing next to a light.
-  var glowScale = lit * mix(0.6, 1.0, worthy) * mix(1.0, 0.25, charW) * mix(1.0, 1.5, magicW);
+  // Characters (player and enemies) never glow, even next to a light.
+  var glowScale = lit * mix(0.6, 1.0, worthy) * (1.0 - charW) * mix(1.0, 1.5, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
@@ -454,7 +454,7 @@ struct WebGPUBackendState {
     bool hdrEnabled = true;
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op
     int drawClass = 0;      // set by SetDrawClass: 0 normal, 1 character, 2 magic, 3 glows
-    float bloomIntensity = 0.25f;
+    float bloomIntensity = 0.15f;
     float textScale = 1.3f;  // brightest linear value text-marked draws may reach (1 = SDR white)
     WebGPUBloom bloom;
     bool bloomOk = false;
@@ -1124,8 +1124,8 @@ bool WebGPURenderBackend::Init(int width, int height, bool /*vsync*/) {
         const double saturation = js_HdrQueryNumber("hdrsat");
         const double bloomFlag = js_HdrQueryNumber("bloom");
         const double bloomInt = js_HdrQueryNumber("bloomintensity");
-        if (js_IsAndroid()) s.bloomIntensity = 0.2f;  // gentler glow default on Android
-        if (!std::isnan(bloomInt)) s.bloomIntensity = std::clamp(static_cast<float>(bloomInt), 0.0f, 0.4f);
+        if (js_IsAndroid()) s.bloomIntensity = 0.12f;  // gentler glow default on Android
+        if (!std::isnan(bloomInt)) s.bloomIntensity = std::clamp(static_cast<float>(bloomInt), 0.0f, 0.2f);
         if (!std::isnan(bloomFlag) && bloomFlag == 0.0) s.bloomIntensity = 0.0f;
         SetHdrParams(std::isnan(strength) ? s.hdrStrength : static_cast<float>(strength),
                      std::isnan(threshold) ? s.hdrThreshold : static_cast<float>(threshold),
@@ -1531,7 +1531,7 @@ EMSCRIPTEN_KEEPALIVE void OnJSHdrParams(float strength, float threshold, float s
     s->hdrThreshold = std::clamp(threshold, 0.0f, 0.999f);
     s->hdrSaturation = std::max(0.0f, saturation);
     s->hdrEnabled = enabled != 0;
-    s->bloomIntensity = std::clamp(bloom, 0.0f, 0.4f);  // glow above 0.4 looks absurd
+    s->bloomIntensity = std::clamp(bloom, 0.0f, 0.2f);  // glow above 0.2 looks absurd
     s->textScale = std::clamp(textScale, 1.0f, 3.0f);
 }
 

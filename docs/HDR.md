@@ -109,7 +109,7 @@ The warm/gold weighting lives in `kBlitShader`; check it there for the current c
 
 The glow is only added to the blit output. The draw target is never written, so the pixel art stays crisp and only the halo is soft.
 
-Intensity comes from `HdrParams.bloom` (default 0.25 in the backend, clamped to 0.4). The 16-byte bloom params buffer also has an intensity field, but the blit does not read it, so treat the backend value as the one that matters.
+Intensity comes from `HdrParams.bloom` (default 0.15 in the backend, clamped to 0.2). The 16-byte bloom params buffer also has an intensity field, but the blit does not read it, so treat the backend value as the one that matters.
 
 **Text mask.** UI text (menu labels and buttons) is drawn with mask 0. In the blit those pixels get 30% of the boost, no extra warm emphasis, a quarter of the glow, and a lower ceiling: `textScale` is the brightest linear value text may reach (default 1.3, the "text peak" slider). A soft shoulder (`softcap`) eases brightness toward the ceiling above SDR white instead of clipping, so gradients keep their order.
 
@@ -130,7 +130,7 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 | `?hdrthreshold=<0..0.999>` | 0.05 | Linear max-channel cutoff for the mask. |
 | `?hdrsat=<0..>` | 1.15 | Saturation after the boost. |
 | `?bloom=0` | on | Sets glow intensity to 0. |
-| `?bloomintensity=<0..0.4>` | 0.25 (Android 0.2) | Glow intensity, clamped to 0.4. |
+| `?bloomintensity=<0..0.2>` | 0.15 (Android 0.12) | Glow intensity, clamped to 0.2. |
 | `?renderer=sdl` | WebGPU | Uses the SDL/WebGL2 renderer. Also `?renderer=webgl`. |
 | `?hdrui=0` | panel shown | Hides the live sliders panel. |
 
@@ -149,8 +149,8 @@ Values are read once at start-up from the page URL in `Init`. A missing or non-n
 - **Glow failure path is broken.** `WebGPUBloom` is meant to fall back to the plain blit if it fails to initialise, but `CreateFrameTargets()` returns false when `bloomOk` is false, because the blit bind group needs a glow view. Fix this before relying on the fallback.
 - **Stale comment in `WebGPUBloom.h`.** The header still says glow is "not wired yet" and lists manual integration steps. It is wired. Use `WebGPURenderBackend.cpp` as the reference.
 - **Clamping.** Do not clamp the blit output to 1.0. Values above 1.0 are the feature.
-- **Glow near menu text.** The menu sprites carry their own baked halo, and bloom spilling next to it reads as a smudge. The blit samples the text mask on rings at 8, 16 and 28 px; background pixels close to text get most of their glow removed, and the glow moves into the letter fill (bright text pixels). Assets are untouched.
-- **Selective glow.** Glow is opt-in by sprite class, not global. Classes live in the mask's `g` channel: 0 normal (no glow), 0.25 glows, 0.5 character, 1 magic. `SDL2ActorSceneNode` tags treasure, powerup pickups and glitter by component, and fire and light sources (torches, candles, lanterns, lamps, fire pits, lava, light effects, glows, sparkles) by the substring in the actor's image set name. The blit lights tagged sprites and the air around them (rings at 8, 16 and 28 px); backgrounds, characters (25%) and text get none, apart from the bright fill of menu text. Inside a lit sprite, warm, saturated and very bright glow counts most.
+- **Glow near menu text.** The menu sprites carry their own baked halo, and bloom spilling next to it reads as a smudge. The blit samples the text mask on rings at 3, 6 and 10 px; background pixels close to text get most of their glow removed, and the glow moves into the letter fill (bright text pixels). Assets are untouched.
+- **Selective glow.** Glow is opt-in by sprite class, not global. Classes live in the mask's `g` channel: 0 normal (no glow), 0.25 glows, 0.5 character, 1 magic. `SDL2ActorSceneNode` tags treasure, powerup pickups and glitter by component, and fire and light sources (torches, candles, lanterns, lamps, fire pits, lava, light effects, glows, sparkles) by the substring in the actor's image set name. The blit lights tagged sprites and the air around them (rings at 3, 6 and 10 px); backgrounds, characters (player and enemies) and text get none, apart from the bright fill of menu text. Inside a lit sprite, warm, saturated and very bright glow counts most.
 - **Per-class glow.** The mask texture is `rg8unorm`: `r` is the text mask, `g` is the sprite class (see Selective glow). Magic always lights up and gets 1.5x. Add new glowing things by extending the classifier in `ActorSceneNode.cpp`.
 - **Dither.** After the sRGB encode the shader adds triangular-PDF noise of one 8-bit step (interleaved gradient noise, per channel, zero mean) so boosted gradients do not band once the display quantises. It runs only when HDR is on, so the disabled path stays bit-identical.
 - **Smoothstep edges.** `threshold` must stay below 1.0 (`smoothstep` is undefined otherwise). The C++ side clamps to 0.999.
