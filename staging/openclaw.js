@@ -29,7 +29,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: /var/folders/79/msn0ktbx0tb09ptj9s63f9d40000gn/T/tmpo6ropbtr.js
+// include: /var/folders/79/msn0ktbx0tb09ptj9s63f9d40000gn/T/tmpa9jrjfc0.js
 
   if (!Module['expectedDataFileDownloads']) Module['expectedDataFileDownloads'] = 0;
   Module['expectedDataFileDownloads']++;
@@ -48,7 +48,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
         // web worker
         PACKAGE_PATH = encodeURIComponent(location.pathname.substring(0, location.pathname.lastIndexOf('/')) + '/');
       }
-      var PACKAGE_NAME = '/Users/arthurboss/orca/workspaces/claw-web/upgrade-integration/Build_Release/openclaw.data';
+      var PACKAGE_NAME = '/Users/arthurboss/orca/workspaces/claw-web/HDR/Build_Release/openclaw.data';
       var REMOTE_PACKAGE_BASE = 'openclaw.data';
       var REMOTE_PACKAGE_NAME = Module['locateFile'] ? Module['locateFile'](REMOTE_PACKAGE_BASE, '') : REMOTE_PACKAGE_BASE;
       var REMOTE_PACKAGE_SIZE = metadata['remote_package_size'];
@@ -130,9 +130,9 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
             // canOwn this data in the filesystem, it is a slice into the heap that will never change
         Module['FS_createDataFile'](name, null, data, true, true, true);
           }
-          Module['removeRunDependency']('datafile_/Users/arthurboss/orca/workspaces/claw-web/upgrade-integration/Build_Release/openclaw.data');
+          Module['removeRunDependency']('datafile_/Users/arthurboss/orca/workspaces/claw-web/HDR/Build_Release/openclaw.data');
       }
-      Module['addRunDependency']('datafile_/Users/arthurboss/orca/workspaces/claw-web/upgrade-integration/Build_Release/openclaw.data');
+      Module['addRunDependency']('datafile_/Users/arthurboss/orca/workspaces/claw-web/HDR/Build_Release/openclaw.data');
 
       if (!Module['preloadResults']) Module['preloadResults'] = {};
 
@@ -156,7 +156,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
 
   })();
 
-// end include: /var/folders/79/msn0ktbx0tb09ptj9s63f9d40000gn/T/tmpo6ropbtr.js
+// end include: /var/folders/79/msn0ktbx0tb09ptj9s63f9d40000gn/T/tmpa9jrjfc0.js
 
 
 var programArgs = [];
@@ -685,7 +685,7 @@ async function createWasm() {
   
       // Only cache full string reads (when maxBytesToRead is omitted).
       // We use `== null` here since its shorter than `=== undefined`
-      var useCache = maxBytesToRead == null && ptr >= 1024 && ptr < 726405;
+      var useCache = maxBytesToRead == null && ptr >= 1024 && ptr < 732997;
       if (useCache) {
         var rtn = UTF8ToString_cache[ptr];
         if (rtn != null) {
@@ -8890,6 +8890,983 @@ var stringToUTF8Array = (str, heap, outIdx, maxBytesToWrite) => {
   }
   
   _emscripten_wget_data.isAsync = true;
+  var readI53FromI64 = (ptr) => {
+      return HEAPU32[((ptr)>>2)] + HEAP32[(((ptr)+(4))>>2)] * 4294967296;
+    };
+  var WebGPU = {
+  Internals:{
+  jsObjects:[],
+  jsObjectInsert:(ptr, jsObject) => {
+          ptr >>>= 0
+          WebGPU.Internals.jsObjects[ptr] = jsObject;
+        },
+  bufferOnUnmaps:[],
+  futures:[],
+  futureInsert:(futureId, promise) => {
+          WebGPU.Internals.futures[futureId] =
+            new Promise((resolve) => promise.finally(() => resolve(futureId)));
+        },
+  },
+  getJsObject:(ptr) => {
+        if (!ptr) return undefined;
+        ptr >>>= 0
+        return WebGPU.Internals.jsObjects[ptr];
+      },
+  importJsAdapter:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateAdapter(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsBindGroup:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateBindGroup(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsBindGroupLayout:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateBindGroupLayout(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsBuffer:(buffer, parentPtr = 0) => {
+        // At the moment, we do not allow importing pending buffers.
+        assert(buffer.mapState === "unmapped");
+        var bufferPtr = _emwgpuImportBuffer(parentPtr);
+        WebGPU.Internals.jsObjectInsert(bufferPtr, buffer);
+        return bufferPtr;
+      },
+  importJsCommandBuffer:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateCommandBuffer(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsCommandEncoder:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateCommandEncoder(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsComputePassEncoder:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateComputePassEncoder(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsComputePipeline:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateComputePipeline(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsDevice:(device, parentPtr = 0) => {
+        var queuePtr = _emwgpuCreateQueue(parentPtr);
+        var devicePtr = _emwgpuCreateDevice(parentPtr, queuePtr);
+        WebGPU.Internals.jsObjectInsert(queuePtr, device.queue);
+        WebGPU.Internals.jsObjectInsert(devicePtr, device);
+        return devicePtr;
+      },
+  importJsExternalTexture:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateExternalTexture(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsPipelineLayout:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreatePipelineLayout(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsQuerySet:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateQuerySet(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsQueue:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateQueue(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsRenderBundle:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateRenderBundle(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsRenderBundleEncoder:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateRenderBundleEncoder(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsRenderPassEncoder:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateRenderPassEncoder(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsRenderPipeline:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateRenderPipeline(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsSampler:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateSampler(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsShaderModule:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateShaderModule(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsSurface:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateSurface(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsTexture:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateTexture(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  importJsTextureView:(obj, parentPtr = 0) => {
+            var ptr = _emwgpuCreateTextureView(parentPtr);
+            WebGPU.Internals.jsObjects[ptr] = obj;
+            return ptr;
+          },
+  errorCallback:(callback, type, message, userdata) => {
+        var sp = stackSave();
+        var messagePtr = stringToUTF8OnStack(message);
+        ((a1, a2, a3) => dynCall_viii(callback, a1, a2, a3))(type, messagePtr, userdata);
+        stackRestore(sp);
+      },
+  iterateExtensions:(root, handlers) => {
+        
+        for (var ptr = HEAPU32[((root)>>2)]; ptr;
+                 ptr = HEAPU32[((ptr)>>2)]) {
+          var sType = HEAP32[(((ptr)+(4))>>2)];
+          // This will crash if there's no handler indicating either a bogus
+          // sType, or one we haven't implemented yet.
+          var handler = handlers[sType](ptr);
+        }
+      },
+  setStringView:(ptr, data, length) => {
+        HEAPU32[((ptr)>>2)] = data;
+        HEAPU32[(((ptr)+(4))>>2)] = length;
+      },
+  makeStringFromStringView:(stringViewPtr) => {
+        var ptr = HEAPU32[((stringViewPtr)>>2)];
+        var length = HEAPU32[(((stringViewPtr)+(4))>>2)];
+        // UTF8ToString stops at the first null terminator character in the
+        // string regardless of the length.
+        return UTF8ToString(ptr, length);
+      },
+  makeStringFromOptionalStringView:(stringViewPtr) => {
+        var ptr = HEAPU32[((stringViewPtr)>>2)];
+        var length = HEAPU32[(((stringViewPtr)+(4))>>2)];
+        // If we don't have a valid string pointer, just return undefined when
+        // optional.
+        if (!ptr) {
+          if (length === 0) {
+            return "";
+          }
+          return undefined;
+        }
+        // UTF8ToString stops at the first null terminator character in the
+        // string regardless of the length.
+        return UTF8ToString(ptr, length);
+      },
+  makeColor:(ptr) => {
+        return {
+          "r": HEAPF64[((ptr)>>3)],
+          "g": HEAPF64[(((ptr)+(8))>>3)],
+          "b": HEAPF64[(((ptr)+(16))>>3)],
+          "a": HEAPF64[(((ptr)+(24))>>3)],
+        };
+      },
+  makeExtent3D:(ptr) => {
+        return {
+          "width": HEAPU32[((ptr)>>2)],
+          "height": HEAPU32[(((ptr)+(4))>>2)],
+          "depthOrArrayLayers": HEAPU32[(((ptr)+(8))>>2)],
+        };
+      },
+  makeOrigin3D:(ptr) => {
+        return {
+          "x": HEAPU32[((ptr)>>2)],
+          "y": HEAPU32[(((ptr)+(4))>>2)],
+          "z": HEAPU32[(((ptr)+(8))>>2)],
+        };
+      },
+  makeTexelCopyTextureInfo:(ptr) => {
+        
+        return {
+          "texture": WebGPU.getJsObject(
+            HEAPU32[((ptr)>>2)]),
+          "mipLevel": HEAPU32[(((ptr)+(4))>>2)],
+          "origin": WebGPU.makeOrigin3D(ptr + 8),
+          "aspect": WebGPU.TextureAspect[HEAP32[(((ptr)+(20))>>2)]],
+        };
+      },
+  makeTexelCopyBufferLayout:(ptr) => {
+        var bytesPerRow = HEAPU32[(((ptr)+(8))>>2)];
+        var rowsPerImage = HEAPU32[(((ptr)+(12))>>2)];
+        return {
+          "offset": readI53FromI64(ptr),
+          "bytesPerRow": bytesPerRow === 4294967295 ? undefined : bytesPerRow,
+          "rowsPerImage": rowsPerImage === 4294967295 ? undefined : rowsPerImage,
+        };
+      },
+  makeTexelCopyBufferInfo:(ptr) => {
+        
+        var layoutPtr = ptr + 0;
+        var bufferCopyView = WebGPU.makeTexelCopyBufferLayout(layoutPtr);
+        bufferCopyView["buffer"] = WebGPU.getJsObject(
+          HEAPU32[(((ptr)+(16))>>2)]);
+        return bufferCopyView;
+      },
+  makePassTimestampWrites:(ptr) => {
+        if (ptr === 0) return undefined;
+        return {
+          "querySet": WebGPU.getJsObject(
+            HEAPU32[(((ptr)+(4))>>2)]),
+          "beginningOfPassWriteIndex": HEAPU32[(((ptr)+(8))>>2)],
+          "endOfPassWriteIndex": HEAPU32[(((ptr)+(12))>>2)],
+        };
+      },
+  makePipelineConstants:(constantCount, constantsPtr) => {
+        if (!constantCount) return;
+        var constants = {};
+        for (var i = 0; i < constantCount; ++i) {
+          var entryPtr = constantsPtr + 24 * i;
+          var key = WebGPU.makeStringFromStringView(entryPtr + 4);
+          constants[key] = HEAPF64[(((entryPtr)+(16))>>3)];
+        }
+        return constants;
+      },
+  makePipelineLayout:(layoutPtr) => {
+        if (!layoutPtr) return 'auto';
+        return WebGPU.getJsObject(layoutPtr);
+      },
+  makeComputeState:(ptr) => {
+        if (!ptr) return undefined;
+        
+        var desc = {
+          "module": WebGPU.getJsObject(
+            HEAPU32[(((ptr)+(4))>>2)]),
+          "constants": WebGPU.makePipelineConstants(
+            HEAPU32[(((ptr)+(16))>>2)],
+            HEAPU32[(((ptr)+(20))>>2)]),
+          "entryPoint": WebGPU.makeStringFromOptionalStringView(
+            ptr + 8),
+        };
+        return desc;
+      },
+  makeComputePipelineDesc:(descriptor) => {
+        
+  
+        var desc = {
+          "label": WebGPU.makeStringFromOptionalStringView(
+            descriptor + 4),
+          "layout": WebGPU.makePipelineLayout(
+            HEAPU32[(((descriptor)+(12))>>2)]),
+          "compute": WebGPU.makeComputeState(
+            descriptor + 16),
+        };
+        return desc;
+      },
+  makeRenderPipelineDesc:(descriptor) => {
+        
+  
+        function makePrimitiveState(psPtr) {
+          if (!psPtr) return undefined;
+          
+          return {
+            "topology": WebGPU.PrimitiveTopology[HEAP32[(((psPtr)+(4))>>2)]],
+            "stripIndexFormat": WebGPU.IndexFormat[HEAP32[(((psPtr)+(8))>>2)]],
+            "frontFace": WebGPU.FrontFace[HEAP32[(((psPtr)+(12))>>2)]],
+            "cullMode": WebGPU.CullMode[HEAP32[(((psPtr)+(16))>>2)]],
+            "unclippedDepth": !!(HEAPU32[(((psPtr)+(20))>>2)]),
+          };
+        }
+  
+        function makeBlendComponent(bdPtr) {
+          if (!bdPtr) return undefined;
+          return {
+            "operation": WebGPU.BlendOperation[HEAP32[((bdPtr)>>2)]],
+            "srcFactor": WebGPU.BlendFactor[HEAP32[(((bdPtr)+(4))>>2)]],
+            "dstFactor": WebGPU.BlendFactor[HEAP32[(((bdPtr)+(8))>>2)]],
+          };
+        }
+  
+        function makeBlendState(bsPtr) {
+          if (!bsPtr) return undefined;
+          return {
+            "alpha": makeBlendComponent(bsPtr + 12),
+            "color": makeBlendComponent(bsPtr + 0),
+          };
+        }
+  
+        function makeColorState(csPtr) {
+          
+          var format = WebGPU.TextureFormat[HEAP32[(((csPtr)+(4))>>2)]];
+          return format ? {
+            "format": format,
+            "blend": makeBlendState(HEAPU32[(((csPtr)+(8))>>2)]),
+            "writeMask": HEAPU32[(((csPtr)+(16))>>2)],
+          } : undefined;
+        }
+  
+        function makeColorStates(count, csArrayPtr) {
+          var states = [];
+          for (var i = 0; i < count; ++i) {
+            states.push(makeColorState(csArrayPtr + 24 * i));
+          }
+          return states;
+        }
+  
+        function makeStencilStateFace(ssfPtr) {
+          
+          return {
+            "compare": WebGPU.CompareFunction[HEAP32[((ssfPtr)>>2)]],
+            "failOp": WebGPU.StencilOperation[HEAP32[(((ssfPtr)+(4))>>2)]],
+            "depthFailOp": WebGPU.StencilOperation[HEAP32[(((ssfPtr)+(8))>>2)]],
+            "passOp": WebGPU.StencilOperation[HEAP32[(((ssfPtr)+(12))>>2)]],
+          };
+        }
+  
+        function makeDepthStencilState(dssPtr) {
+          if (!dssPtr) return undefined;
+  
+          
+          return {
+            "format": WebGPU.TextureFormat[HEAP32[(((dssPtr)+(4))>>2)]],
+            "depthWriteEnabled": !!(HEAPU32[(((dssPtr)+(8))>>2)]),
+            "depthCompare": WebGPU.CompareFunction[HEAP32[(((dssPtr)+(12))>>2)]],
+            "stencilFront": makeStencilStateFace(dssPtr + 16),
+            "stencilBack": makeStencilStateFace(dssPtr + 32),
+            "stencilReadMask": HEAPU32[(((dssPtr)+(48))>>2)],
+            "stencilWriteMask": HEAPU32[(((dssPtr)+(52))>>2)],
+            "depthBias": HEAP32[(((dssPtr)+(56))>>2)],
+            "depthBiasSlopeScale": HEAPF32[(((dssPtr)+(60))>>2)],
+            "depthBiasClamp": HEAPF32[(((dssPtr)+(64))>>2)],
+          };
+        }
+  
+        function makeVertexAttribute(vaPtr) {
+          
+          return {
+            "format": WebGPU.VertexFormat[HEAP32[(((vaPtr)+(4))>>2)]],
+            "offset": readI53FromI64((vaPtr)+(8)),
+            "shaderLocation": HEAPU32[(((vaPtr)+(16))>>2)],
+          };
+        }
+  
+        function makeVertexAttributes(count, vaArrayPtr) {
+          var vas = [];
+          for (var i = 0; i < count; ++i) {
+            vas.push(makeVertexAttribute(vaArrayPtr + i * 24));
+          }
+          return vas;
+        }
+  
+        function makeVertexBuffer(vbPtr) {
+          if (!vbPtr) return undefined;
+          var stepMode = WebGPU.VertexStepMode[HEAP32[(((vbPtr)+(4))>>2)]];
+          var attributeCount = HEAPU32[(((vbPtr)+(16))>>2)];
+          if (!stepMode && !attributeCount) {
+            return null;
+          }
+          return {
+            "arrayStride": readI53FromI64((vbPtr)+(8)),
+            "stepMode": stepMode,
+            "attributes": makeVertexAttributes(
+              attributeCount,
+              HEAPU32[(((vbPtr)+(20))>>2)]),
+          };
+        }
+  
+        function makeVertexBuffers(count, vbArrayPtr) {
+          if (!count) return undefined;
+  
+          var vbs = [];
+          for (var i = 0; i < count; ++i) {
+            vbs.push(makeVertexBuffer(vbArrayPtr + i * 24));
+          }
+          return vbs;
+        }
+  
+        function makeVertexState(viPtr) {
+          if (!viPtr) return undefined;
+          
+          var desc = {
+            "module": WebGPU.getJsObject(
+              HEAPU32[(((viPtr)+(4))>>2)]),
+            "constants": WebGPU.makePipelineConstants(
+              HEAPU32[(((viPtr)+(16))>>2)],
+              HEAPU32[(((viPtr)+(20))>>2)]),
+            "buffers": makeVertexBuffers(
+              HEAPU32[(((viPtr)+(24))>>2)],
+              HEAPU32[(((viPtr)+(28))>>2)]),
+            "entryPoint": WebGPU.makeStringFromOptionalStringView(
+              viPtr + 8),
+            };
+          return desc;
+        }
+  
+        function makeMultisampleState(msPtr) {
+          if (!msPtr) return undefined;
+          
+          return {
+            "count": HEAPU32[(((msPtr)+(4))>>2)],
+            "mask": HEAPU32[(((msPtr)+(8))>>2)],
+            "alphaToCoverageEnabled": !!(HEAPU32[(((msPtr)+(12))>>2)]),
+          };
+        }
+  
+        function makeFragmentState(fsPtr) {
+          if (!fsPtr) return undefined;
+          
+          var desc = {
+            "module": WebGPU.getJsObject(
+              HEAPU32[(((fsPtr)+(4))>>2)]),
+            "constants": WebGPU.makePipelineConstants(
+              HEAPU32[(((fsPtr)+(16))>>2)],
+              HEAPU32[(((fsPtr)+(20))>>2)]),
+            "targets": makeColorStates(
+              HEAPU32[(((fsPtr)+(24))>>2)],
+              HEAPU32[(((fsPtr)+(28))>>2)]),
+            "entryPoint": WebGPU.makeStringFromOptionalStringView(
+              fsPtr + 8),
+            };
+          return desc;
+        }
+  
+        var desc = {
+          "label": WebGPU.makeStringFromOptionalStringView(
+            descriptor + 4),
+          "layout": WebGPU.makePipelineLayout(
+            HEAPU32[(((descriptor)+(12))>>2)]),
+          "vertex": makeVertexState(
+            descriptor + 16),
+          "primitive": makePrimitiveState(
+            descriptor + 48),
+          "depthStencil": makeDepthStencilState(
+            HEAPU32[(((descriptor)+(72))>>2)]),
+          "multisample": makeMultisampleState(
+            descriptor + 76),
+          "fragment": makeFragmentState(
+            HEAPU32[(((descriptor)+(92))>>2)]),
+        };
+        return desc;
+      },
+  fillLimitStruct:(limits, limitsOutPtr) => {
+        
+        var nextInChainPtr = HEAPU32[((limitsOutPtr)>>2)];
+  
+        function setLimitValueU32(name, basePtr, limitOffset, fallbackValue = 0) {
+          var limitValue = limits[name] ?? fallbackValue;
+          HEAPU32[(((basePtr)+(limitOffset))>>2)] = limitValue;
+        }
+        function setLimitValueU64(name, basePtr, limitOffset, fallbackValue = 0) {
+          var limitValue = limits[name] ?? fallbackValue;
+          // Limits are integer-valued JS `Number`s, so they fit in 'i53'.
+          writeI53ToI64((basePtr)+(limitOffset), limitValue);
+        }
+  
+        setLimitValueU32('maxTextureDimension1D',                     limitsOutPtr, 4);
+        setLimitValueU32('maxTextureDimension2D',                     limitsOutPtr, 8);
+        setLimitValueU32('maxTextureDimension3D',                     limitsOutPtr, 12);
+        setLimitValueU32('maxTextureArrayLayers',                     limitsOutPtr, 16);
+        setLimitValueU32('maxBindGroups',                             limitsOutPtr, 20);
+        setLimitValueU32('maxBindGroupsPlusVertexBuffers',            limitsOutPtr, 24);
+        setLimitValueU32('maxBindingsPerBindGroup',                   limitsOutPtr, 28);
+        setLimitValueU32('maxDynamicUniformBuffersPerPipelineLayout', limitsOutPtr, 32);
+        setLimitValueU32('maxDynamicStorageBuffersPerPipelineLayout', limitsOutPtr, 36);
+        setLimitValueU32('maxSampledTexturesPerShaderStage',          limitsOutPtr, 40);
+        setLimitValueU32('maxSamplersPerShaderStage',                 limitsOutPtr, 44);
+        setLimitValueU32('maxStorageBuffersPerShaderStage',           limitsOutPtr, 48);
+        setLimitValueU32('maxStorageTexturesPerShaderStage',          limitsOutPtr, 52);
+        setLimitValueU32('maxUniformBuffersPerShaderStage',           limitsOutPtr, 56);
+        setLimitValueU32('minUniformBufferOffsetAlignment',           limitsOutPtr, 80);
+        setLimitValueU32('minStorageBufferOffsetAlignment',           limitsOutPtr, 84);
+        setLimitValueU64('maxUniformBufferBindingSize',               limitsOutPtr, 64);
+        setLimitValueU64('maxStorageBufferBindingSize',               limitsOutPtr, 72);
+        setLimitValueU32('maxVertexBuffers',                          limitsOutPtr, 88);
+        setLimitValueU64('maxBufferSize',                             limitsOutPtr, 96);
+        setLimitValueU32('maxVertexAttributes',                       limitsOutPtr, 104);
+        setLimitValueU32('maxVertexBufferArrayStride',                limitsOutPtr, 108);
+        setLimitValueU32('maxInterStageShaderVariables',              limitsOutPtr, 112);
+        setLimitValueU32('maxColorAttachments',                       limitsOutPtr, 116);
+        setLimitValueU32('maxColorAttachmentBytesPerSample',          limitsOutPtr, 120);
+        setLimitValueU32('maxComputeWorkgroupStorageSize',            limitsOutPtr, 124);
+        setLimitValueU32('maxComputeInvocationsPerWorkgroup',         limitsOutPtr, 128);
+        setLimitValueU32('maxComputeWorkgroupSizeX',                  limitsOutPtr, 132);
+        setLimitValueU32('maxComputeWorkgroupSizeY',                  limitsOutPtr, 136);
+        setLimitValueU32('maxComputeWorkgroupSizeZ',                  limitsOutPtr, 140);
+        setLimitValueU32('maxComputeWorkgroupsPerDimension',          limitsOutPtr, 144);
+        // Note this limit is new and won't be present in all browsers for a while. Fall back to 0.
+        setLimitValueU32('maxImmediateSize',                          limitsOutPtr, 148);
+  
+        if (nextInChainPtr !== 0) {
+          var sType = HEAP32[(((nextInChainPtr)+(4))>>2)];
+          var compatibilityModeLimitsPtr = nextInChainPtr;
+          
+  
+          // Note these limits are new and won't be present in all browsers for a while. Fall back to exposing the PerShaderStage limit.
+          setLimitValueU32('maxStorageBuffersInVertexStage',    compatibilityModeLimitsPtr, 8,    limits.maxStorageBuffersPerShaderStage);
+          setLimitValueU32('maxStorageBuffersInFragmentStage',  compatibilityModeLimitsPtr, 16,  limits.maxStorageBuffersPerShaderStage);
+          setLimitValueU32('maxStorageTexturesInVertexStage',   compatibilityModeLimitsPtr, 12,   limits.maxStorageTexturesPerShaderStage);
+          setLimitValueU32('maxStorageTexturesInFragmentStage', compatibilityModeLimitsPtr, 20, limits.maxStorageTexturesPerShaderStage);
+        }
+      },
+  fillAdapterInfoStruct:(info, infoStruct) => {
+        
+  
+        // Populate subgroup limits.
+        HEAPU32[(((infoStruct)+(52))>>2)] = info.subgroupMinSize;
+        HEAPU32[(((infoStruct)+(56))>>2)] = info.subgroupMaxSize;
+  
+        // Append all the strings together to condense into a single malloc.
+        var strs = info.vendor + info.architecture + info.device + info.description;
+        var strPtr = stringToNewUTF8(strs);
+  
+        var vendorLen = lengthBytesUTF8(info.vendor);
+        WebGPU.setStringView(infoStruct + 4, strPtr, vendorLen);
+        strPtr += vendorLen;
+  
+        var architectureLen = lengthBytesUTF8(info.architecture);
+        WebGPU.setStringView(infoStruct + 12, strPtr, architectureLen);
+        strPtr += architectureLen;
+  
+        var deviceLen = lengthBytesUTF8(info.device);
+        WebGPU.setStringView(infoStruct + 20, strPtr, deviceLen);
+        strPtr += deviceLen;
+  
+        var descriptionLen = lengthBytesUTF8(info.description);
+        WebGPU.setStringView(infoStruct + 28, strPtr, descriptionLen);
+        strPtr += descriptionLen;
+  
+        HEAP32[(((infoStruct)+(36))>>2)] = 2;
+        var adapterType = info.isFallbackAdapter ? 3 : 4;
+        HEAP32[(((infoStruct)+(40))>>2)] = adapterType;
+        HEAPU32[(((infoStruct)+(44))>>2)] = 0;
+        HEAPU32[(((infoStruct)+(48))>>2)] = 0;
+  
+        WebGPU.iterateExtensions(infoStruct, {
+          327739: (ext) => {
+            let configCount = 0;
+            let configsPtr = 0;
+            if (info.subgroupMatrixConfigs) {
+              configCount = info.subgroupMatrixConfigs.length;
+              configsPtr = _malloc(configCount * 28);
+              for (const [i, cfg] of info.subgroupMatrixConfigs.entries()) {
+                const ptr = configsPtr + i * 28;
+                const componentType = WebGPU.SubgroupMatrixComponentType.indexOf(cfg.componentType);
+                const resultComponentType = WebGPU.SubgroupMatrixComponentType.indexOf(cfg.resultComponentType);
+                HEAP32[((ptr)>>2)] = componentType;
+                HEAP32[(((ptr)+(4))>>2)] = resultComponentType;
+                HEAPU32[(((ptr)+(8))>>2)] = cfg.M;
+                HEAPU32[(((ptr)+(12))>>2)] = cfg.N;
+                HEAPU32[(((ptr)+(16))>>2)] = cfg.K;
+              }
+            }
+            HEAPU32[(((ext)+(12))>>2)] = configsPtr;
+            HEAPU32[(((ext)+(8))>>2)] = configCount;
+          },
+        });
+      },
+  AddressMode:[,"clamp-to-edge","repeat","mirror-repeat"],
+  BlendFactor:[,"zero","one","src","one-minus-src","src-alpha","one-minus-src-alpha","dst","one-minus-dst","dst-alpha","one-minus-dst-alpha","src-alpha-saturated","constant","one-minus-constant","src1","one-minus-src1","src1-alpha","one-minus-src1-alpha"],
+  BlendOperation:[,"add","subtract","reverse-subtract","min","max"],
+  BufferBindingType:[,,"uniform","storage","read-only-storage"],
+  BufferMapState:[,"unmapped","pending","mapped"],
+  CompareFunction:[,"never","less","equal","less-equal","greater","not-equal","greater-equal","always"],
+  CompilationInfoRequestStatus:[,"success","callback-cancelled"],
+  ComponentSwizzle:[,"0","1","r","g","b","a"],
+  CompositeAlphaMode:[,"opaque","premultiplied","unpremultiplied","inherit"],
+  CullMode:[,"none","front","back"],
+  ErrorFilter:[,"validation","out-of-memory","internal"],
+  FeatureLevel:[,"compatibility","core"],
+  FeatureName:{
+  1:"core-features-and-limits",
+  2:"depth-clip-control",
+  3:"depth32float-stencil8",
+  4:"texture-compression-bc",
+  5:"texture-compression-bc-sliced-3d",
+  6:"texture-compression-etc2",
+  7:"texture-compression-astc",
+  8:"texture-compression-astc-sliced-3d",
+  9:"timestamp-query",
+  10:"indirect-first-instance",
+  11:"shader-f16",
+  12:"rg11b10ufloat-renderable",
+  13:"bgra8unorm-storage",
+  14:"float32-filterable",
+  15:"float32-blendable",
+  16:"clip-distances",
+  17:"dual-source-blending",
+  18:"subgroups",
+  19:"texture-formats-tier1",
+  20:"texture-formats-tier2",
+  21:"primitive-index",
+  22:"texture-component-swizzle",
+  23:"subgroup-size-control",
+  24:"texture-compression-unaligned",
+  25:"atomic-vec2u-min-max",
+  327692:"chromium-experimental-unorm16-texture-formats",
+  327729:"chromium-experimental-multi-draw-indirect",
+  327732:"chromium-experimental-subgroup-matrix",
+  },
+  FilterMode:[,"nearest","linear"],
+  FrontFace:[,"ccw","cw"],
+  IndexFormat:[,"uint16","uint32"],
+  InstanceFeatureName:[,"timed-wait-any","shader-source-spirv","multiple-devices-per-adapter"],
+  LoadOp:[,"load","clear"],
+  MipmapFilterMode:[,"nearest","linear"],
+  OptionalBool:["false","true",],
+  PowerPreference:[,"low-power","high-performance"],
+  PredefinedColorSpace:[,"srgb","display-p3"],
+  PrimitiveTopology:[,"point-list","line-list","line-strip","triangle-list","triangle-strip"],
+  QueryType:[,"occlusion","timestamp"],
+  SamplerBindingType:[,,"filtering","non-filtering","comparison"],
+  Status:[,"success","error"],
+  StencilOperation:[,"keep","zero","replace","invert","increment-clamp","decrement-clamp","increment-wrap","decrement-wrap"],
+  StorageTextureAccess:[,,"write-only","read-only","read-write"],
+  StoreOp:[,"store","discard"],
+  SubgroupMatrixComponentType:[,"f32","f16","u32","i32","u8","i8"],
+  SurfaceGetCurrentTextureStatus:[,"success-optimal","success-suboptimal","timeout","outdated","lost","error"],
+  TextureAspect:[,"all","stencil-only","depth-only"],
+  TextureDimension:[,"1d","2d","3d"],
+  TextureFormat:[,"r8unorm","r8snorm","r8uint","r8sint","r16unorm","r16snorm","r16uint","r16sint","r16float","rg8unorm","rg8snorm","rg8uint","rg8sint","r32float","r32uint","r32sint","rg16unorm","rg16snorm","rg16uint","rg16sint","rg16float","rgba8unorm","rgba8unorm-srgb","rgba8snorm","rgba8uint","rgba8sint","bgra8unorm","bgra8unorm-srgb","rgb10a2uint","rgb10a2unorm","rg11b10ufloat","rgb9e5ufloat","rg32float","rg32uint","rg32sint","rgba16unorm","rgba16snorm","rgba16uint","rgba16sint","rgba16float","rgba32float","rgba32uint","rgba32sint","stencil8","depth16unorm","depth24plus","depth24plus-stencil8","depth32float","depth32float-stencil8","bc1-rgba-unorm","bc1-rgba-unorm-srgb","bc2-rgba-unorm","bc2-rgba-unorm-srgb","bc3-rgba-unorm","bc3-rgba-unorm-srgb","bc4-r-unorm","bc4-r-snorm","bc5-rg-unorm","bc5-rg-snorm","bc6h-rgb-ufloat","bc6h-rgb-float","bc7-rgba-unorm","bc7-rgba-unorm-srgb","etc2-rgb8unorm","etc2-rgb8unorm-srgb","etc2-rgb8a1unorm","etc2-rgb8a1unorm-srgb","etc2-rgba8unorm","etc2-rgba8unorm-srgb","eac-r11unorm","eac-r11snorm","eac-rg11unorm","eac-rg11snorm","astc-4x4-unorm","astc-4x4-unorm-srgb","astc-5x4-unorm","astc-5x4-unorm-srgb","astc-5x5-unorm","astc-5x5-unorm-srgb","astc-6x5-unorm","astc-6x5-unorm-srgb","astc-6x6-unorm","astc-6x6-unorm-srgb","astc-8x5-unorm","astc-8x5-unorm-srgb","astc-8x6-unorm","astc-8x6-unorm-srgb","astc-8x8-unorm","astc-8x8-unorm-srgb","astc-10x5-unorm","astc-10x5-unorm-srgb","astc-10x6-unorm","astc-10x6-unorm-srgb","astc-10x8-unorm","astc-10x8-unorm-srgb","astc-10x10-unorm","astc-10x10-unorm-srgb","astc-12x10-unorm","astc-12x10-unorm-srgb","astc-12x12-unorm","astc-12x12-unorm-srgb"],
+  TextureSampleType:[,,"float","unfilterable-float","depth","sint","uint"],
+  TextureViewDimension:[,"1d","2d","2d-array","cube","cube-array","3d"],
+  ToneMappingMode:[,"standard","extended"],
+  VertexFormat:[,"uint8","uint8x2","uint8x4","sint8","sint8x2","sint8x4","unorm8","unorm8x2","unorm8x4","snorm8","snorm8x2","snorm8x4","uint16","uint16x2","uint16x4","sint16","sint16x2","sint16x4","unorm16","unorm16x2","unorm16x4","snorm16","snorm16x2","snorm16x4","float16","float16x2","float16x4","float32","float32x2","float32x3","float32x4","uint32","uint32x2","uint32x3","uint32x4","sint32","sint32x2","sint32x3","sint32x4","unorm10-10-10-2","unorm8x4-bgra","snorm10-10-10-2"],
+  VertexStepMode:[,"vertex","instance"],
+  WGSLLanguageFeatureName:[,"readonly_and_readwrite_storage_textures","packed_4x8_integer_dot_product","unrestricted_pointer_parameters","pointer_composite_access","uniform_buffer_standard_layout","subgroup_id","texture_and_sampler_let","subgroup_uniformity","texture_formats_tier1","linear_indexing","immediate_address_space","buffer_view","swizzle_assignment","fragment_depth"],
+  };
+  var emwgpuStringToInt_DeviceLostReason = {
+              'undefined': 1,  // For older browsers
+              'unknown': 1,
+              'destroyed': 2,
+          };
+  function _emwgpuAdapterRequestDevice(adapterPtr, futureId, deviceLostFutureId, devicePtr, queuePtr, descriptor) {
+    futureId = bigintToI53Checked(futureId);
+    deviceLostFutureId = bigintToI53Checked(deviceLostFutureId);
+  
+  
+      var adapter = WebGPU.getJsObject(adapterPtr);
+  
+      var desc = {};
+      if (descriptor) {
+        
+        var requiredFeatureCount = HEAPU32[(((descriptor)+(12))>>2)];
+        if (requiredFeatureCount) {
+          var requiredFeaturesPtr = HEAPU32[(((descriptor)+(16))>>2)];
+          // requiredFeaturesPtr is a pointer to an array of FeatureName which is an enum of size uint32_t
+          desc["requiredFeatures"] = Array.from(HEAPU32.subarray((((requiredFeaturesPtr)>>2)), ((requiredFeaturesPtr + requiredFeatureCount * 4)>>2)),
+            (feature) => WebGPU.FeatureName[feature]);
+        }
+        var limitsPtr = HEAPU32[(((descriptor)+(20))>>2)];
+        if (limitsPtr) {
+          
+          var nextInChainPtr = HEAPU32[((limitsPtr)>>2)];
+          var requiredLimits = {};
+          function setLimitU32IfDefined(name, basePtr, limitOffset, ignoreIfZero = false) {
+            var ptr = basePtr + limitOffset;
+            var value = HEAPU32[((ptr)>>2)];
+            if (value != 4294967295 && (!ignoreIfZero || value != 0)) {
+              requiredLimits[name] = value;
+            }
+          }
+          function setLimitU64IfDefined(name, basePtr, limitOffset) {
+            var ptr = basePtr + limitOffset;
+            // Handle WGPU_LIMIT_U64_UNDEFINED.
+            var limitPart1 = HEAPU32[((ptr)>>2)];
+            var limitPart2 = HEAPU32[(((ptr)+(4))>>2)];
+            if (limitPart1 != 0xFFFFFFFF || limitPart2 != 0xFFFFFFFF) {
+              requiredLimits[name] = readI53FromI64(ptr);
+            }
+          }
+  
+          setLimitU32IfDefined("maxTextureDimension1D",                     limitsPtr, 4);
+          setLimitU32IfDefined("maxTextureDimension2D",                     limitsPtr, 8);
+          setLimitU32IfDefined("maxTextureDimension3D",                     limitsPtr, 12);
+          setLimitU32IfDefined("maxTextureArrayLayers",                     limitsPtr, 16);
+          setLimitU32IfDefined("maxBindGroups",                             limitsPtr, 20);
+          setLimitU32IfDefined('maxBindGroupsPlusVertexBuffers',            limitsPtr, 24);
+          setLimitU32IfDefined('maxBindingsPerBindGroup',                   limitsPtr, 28);
+          setLimitU32IfDefined("maxDynamicUniformBuffersPerPipelineLayout", limitsPtr, 32);
+          setLimitU32IfDefined("maxDynamicStorageBuffersPerPipelineLayout", limitsPtr, 36);
+          setLimitU32IfDefined("maxSampledTexturesPerShaderStage",          limitsPtr, 40);
+          setLimitU32IfDefined("maxSamplersPerShaderStage",                 limitsPtr, 44);
+          setLimitU32IfDefined("maxStorageBuffersPerShaderStage",           limitsPtr, 48);
+          setLimitU32IfDefined("maxStorageTexturesPerShaderStage",          limitsPtr, 52);
+          setLimitU32IfDefined("maxUniformBuffersPerShaderStage",           limitsPtr, 56);
+          setLimitU32IfDefined("minUniformBufferOffsetAlignment",           limitsPtr, 80);
+          setLimitU32IfDefined("minStorageBufferOffsetAlignment",           limitsPtr, 84);
+          setLimitU64IfDefined("maxUniformBufferBindingSize",               limitsPtr, 64);
+          setLimitU64IfDefined("maxStorageBufferBindingSize",               limitsPtr, 72);
+          setLimitU32IfDefined("maxVertexBuffers",                          limitsPtr, 88);
+          setLimitU64IfDefined("maxBufferSize",                             limitsPtr, 96);
+          setLimitU32IfDefined("maxVertexAttributes",                       limitsPtr, 104);
+          setLimitU32IfDefined("maxVertexBufferArrayStride",                limitsPtr, 108);
+          setLimitU32IfDefined("maxInterStageShaderVariables",              limitsPtr, 112);
+          setLimitU32IfDefined("maxColorAttachments",                       limitsPtr, 116);
+          setLimitU32IfDefined("maxColorAttachmentBytesPerSample",          limitsPtr, 120);
+          setLimitU32IfDefined("maxComputeWorkgroupStorageSize",            limitsPtr, 124);
+          setLimitU32IfDefined("maxComputeInvocationsPerWorkgroup",         limitsPtr, 128);
+          setLimitU32IfDefined("maxComputeWorkgroupSizeX",                  limitsPtr, 132);
+          setLimitU32IfDefined("maxComputeWorkgroupSizeY",                  limitsPtr, 136);
+          setLimitU32IfDefined("maxComputeWorkgroupSizeZ",                  limitsPtr, 140);
+          setLimitU32IfDefined("maxComputeWorkgroupsPerDimension",          limitsPtr, 144);
+          // Not present in all browsers. If the app requested 0, avoid passing it through so it won't cause an error.
+          setLimitU32IfDefined("maxImmediateSize",                          limitsPtr, 148, true);
+  
+          if (nextInChainPtr !== 0) {
+            var sType = HEAP32[(((nextInChainPtr)+(4))>>2)];
+            var compatibilityModeLimitsPtr = nextInChainPtr;
+            
+            // If not present in the browser, don't request these, otherwise they'll cause an error.
+            // (Technically, if any of these is higher than the PerShaderStage equivalent, we should
+            // raise the PerShaderStage limit instead, but that's complex and apps should be able to
+            // deal with that themselves.)
+            if ('maxStorageBuffersInVertexStage' in GPUSupportedLimits.prototype) {
+              setLimitU32IfDefined('maxStorageBuffersInVertexStage',    compatibilityModeLimitsPtr, 8);
+              setLimitU32IfDefined('maxStorageTexturesInVertexStage',   compatibilityModeLimitsPtr, 12);
+              setLimitU32IfDefined('maxStorageBuffersInFragmentStage',  compatibilityModeLimitsPtr, 16);
+              setLimitU32IfDefined('maxStorageTexturesInFragmentStage', compatibilityModeLimitsPtr, 20);
+            }
+          }
+  
+          desc["requiredLimits"] = requiredLimits;
+        }
+  
+        var defaultQueuePtr = HEAPU32[(((descriptor)+(24))>>2)];
+        if (defaultQueuePtr) {
+          var defaultQueueDesc = {
+            "label": WebGPU.makeStringFromOptionalStringView(
+              defaultQueuePtr + 4),
+          };
+          desc["defaultQueue"] = defaultQueueDesc;
+        }
+        desc["label"] = WebGPU.makeStringFromOptionalStringView(
+          descriptor + 4
+        );
+      }
+  
+       // requestDevice
+      WebGPU.Internals.futureInsert(futureId, adapter.requestDevice(desc).then((device) => {
+         // requestDevice fulfilled
+        callUserCallback(() => {
+          WebGPU.Internals.jsObjectInsert(queuePtr, device.queue);
+          WebGPU.Internals.jsObjectInsert(devicePtr, device);
+  
+          
+  
+          // Set up device lost promise resolution.
+          // Don't keepalive here, because this isn't guaranteed to ever happen.
+          WebGPU.Internals.futureInsert(deviceLostFutureId, device.lost.then((info) => {
+            // If the runtime has exited, avoid calling callUserCallback as it
+            // will print an error (e.g. if the device got freed during shutdown).
+            callUserCallback(() => {
+              // Unset the uncaptured error handler.
+              device.onuncapturederror = (ev) => {};
+              var sp = stackSave();
+              var messagePtr = stringToUTF8OnStack(info.message);
+              _emwgpuOnDeviceLostCompleted(deviceLostFutureId, emwgpuStringToInt_DeviceLostReason[info.reason],
+                messagePtr);
+              stackRestore(sp);
+            });
+          }));
+  
+          // Set up uncaptured error handlers.
+          device.onuncapturederror = (ev) => {
+              var type = 5;
+              if (ev.error instanceof GPUValidationError) type = 2;
+              else if (ev.error instanceof GPUOutOfMemoryError) type = 3;
+              else if (ev.error instanceof GPUInternalError) type = 4;
+              var sp = stackSave();
+              var messagePtr = stringToUTF8OnStack(ev.error.message);
+              _emwgpuOnUncapturedError(devicePtr, type, messagePtr);
+              stackRestore(sp);
+          };
+  
+          _emwgpuOnRequestDeviceCompleted(futureId, 1,
+            devicePtr, 0);
+        });
+      }, (ex) => {
+         // requestDevice rejected
+        callUserCallback(() => {
+          var sp = stackSave();
+          var messagePtr = stringToUTF8OnStack(ex.message);
+          _emwgpuOnRequestDeviceCompleted(futureId, 3,
+            devicePtr, messagePtr);
+          if (deviceLostFutureId) {
+            _emwgpuOnDeviceLostCompleted(deviceLostFutureId, 4,
+              messagePtr);
+          }
+          stackRestore(sp);
+        });
+      }));
+    ;
+  }
+  var _emwgpuDelete = (ptr) => {
+      delete WebGPU.Internals.jsObjects[ptr];
+    };
+  var _emwgpuDeviceCreateBuffer = (devicePtr, descriptor, bufferPtr) => {
+      
+  
+      var mappedAtCreation = !!(HEAPU32[(((descriptor)+(32))>>2)]);
+  
+      var desc = {
+        "label": WebGPU.makeStringFromOptionalStringView(
+          descriptor + 4),
+        "usage": HEAPU32[(((descriptor)+(16))>>2)],
+        "size": readI53FromI64((descriptor)+(24)),
+        "mappedAtCreation": mappedAtCreation,
+      };
+  
+      var device = WebGPU.getJsObject(devicePtr);
+      var buffer;
+      try {
+        buffer = device.createBuffer(desc);
+      } catch (ex) {
+        // The only exception should be RangeError if mapping at creation ran out of memory.
+        
+        
+        return false;
+      }
+      WebGPU.Internals.jsObjectInsert(bufferPtr, buffer);
+      if (mappedAtCreation) {
+        WebGPU.Internals.bufferOnUnmaps[bufferPtr] = [];
+      }
+      return true;
+    };
+  var _emwgpuDeviceCreateShaderModule = (devicePtr, descriptor, shaderModulePtr) => {
+      
+      var nextInChainPtr = HEAPU32[((descriptor)>>2)];
+      var sType = HEAP32[(((nextInChainPtr)+(4))>>2)];
+  
+      var desc = {
+        "label": WebGPU.makeStringFromOptionalStringView(
+          descriptor + 4),
+        "code": "",
+      };
+  
+      switch (sType) {
+        case 2: {
+          desc["code"] = WebGPU.makeStringFromStringView(
+            nextInChainPtr + 8
+          );
+          break;
+        }
+      }
+  
+      var device = WebGPU.getJsObject(devicePtr);
+      WebGPU.Internals.jsObjectInsert(shaderModulePtr, device.createShaderModule(desc));
+    };
+  var _emwgpuDeviceDestroy = (devicePtr) => {
+      const device = WebGPU.getJsObject(devicePtr);
+      // Remove the onuncapturederror handler which holds a pointer to the WGPUDevice.
+      device.onuncapturederror = null;
+      device.destroy()
+    };
+  function _emwgpuDevicePopErrorScope(devicePtr, futureId) {
+    futureId = bigintToI53Checked(futureId);
+  
+  
+      var device = WebGPU.getJsObject(devicePtr);
+       // popErrorScope
+      WebGPU.Internals.futureInsert(futureId, device.popErrorScope().then((gpuError) => {
+         // popErrorScope fulfilled
+        callUserCallback(() => {
+          var type = 5;
+          if (!gpuError) type = 1;
+          else if (gpuError instanceof GPUValidationError) type = 2;
+          else if (gpuError instanceof GPUOutOfMemoryError) type = 3;
+          else if (gpuError instanceof GPUInternalError) type = 4;
+          var sp = stackSave();
+          var messagePtr = gpuError ? stringToUTF8OnStack(gpuError.message) : 0;
+          _emwgpuOnPopErrorScopeCompleted(futureId,
+            1, type,
+            messagePtr);
+          stackRestore(sp);
+        });
+      }, (ex) => {
+         // popErrorScope rejected
+        callUserCallback(() => {
+          var sp = stackSave();
+          var messagePtr = stringToUTF8OnStack(ex.message);
+          _emwgpuOnPopErrorScopeCompleted(futureId,
+            1, 5,
+            messagePtr);
+          stackRestore(sp);
+        });
+      }));
+    ;
+  }
+  var emwgpuStringToInt_PreferredFormat = {
+              'rgba8unorm': 22,
+              'bgra8unorm': 27,
+          };
+  var _emwgpuGetPreferredFormat = () => {
+      var format = navigator.gpu.getPreferredCanvasFormat();
+      return emwgpuStringToInt_PreferredFormat[format];
+    };
+  function _emwgpuInstanceRequestAdapter(instancePtr, futureId, options, adapterPtr) {
+    futureId = bigintToI53Checked(futureId);
+  
+  
+      var opts;
+      if (options) {
+        
+        opts = {
+          "featureLevel": WebGPU.FeatureLevel[HEAP32[(((options)+(4))>>2)]],
+          "powerPreference": WebGPU.PowerPreference[HEAP32[(((options)+(8))>>2)]],
+          "forceFallbackAdapter":
+            !!(HEAPU32[(((options)+(12))>>2)]),
+        };
+  
+        var nextInChainPtr = HEAPU32[((options)>>2)];
+        if (nextInChainPtr !== 0) {
+          var sType = HEAP32[(((nextInChainPtr)+(4))>>2)];
+          var webxrOptions = nextInChainPtr;
+          
+          opts.xrCompatible = !!(HEAPU32[(((webxrOptions)+(8))>>2)]);
+        }
+      }
+  
+      if (!('gpu' in navigator)) {
+        var sp = stackSave();
+        var messagePtr = stringToUTF8OnStack('WebGPU not available on this browser (navigator.gpu is not available)');
+        _emwgpuOnRequestAdapterCompleted(futureId, 3,
+          adapterPtr, messagePtr);
+        stackRestore(sp);
+        return;
+      }
+  
+       // requestAdapter
+      WebGPU.Internals.futureInsert(futureId, navigator.gpu.requestAdapter(opts).then((adapter) => {
+         // requestAdapter fulfilled
+        callUserCallback(() => {
+          if (adapter) {
+            WebGPU.Internals.jsObjectInsert(adapterPtr, adapter);
+            _emwgpuOnRequestAdapterCompleted(futureId, 1,
+              adapterPtr, 0);
+          } else {
+            var sp = stackSave();
+            var messagePtr = stringToUTF8OnStack('WebGPU not available on this browser (requestAdapter returned null)');
+            _emwgpuOnRequestAdapterCompleted(futureId, 3,
+              adapterPtr, messagePtr);
+            stackRestore(sp);
+          }
+        });
+      }, (ex) => {
+         // requestAdapter rejected
+        callUserCallback(() => {
+          var sp = stackSave();
+          var messagePtr = stringToUTF8OnStack(ex.message);
+          _emwgpuOnRequestAdapterCompleted(futureId, 4,
+            adapterPtr, messagePtr);
+          stackRestore(sp);
+        });
+      }));
+    ;
+  }
   var ENV = {
   };
   var getExecutableName = () => thisProgram;
@@ -9090,6 +10067,568 @@ var stringToUTF8Array = (str, heap, outIdx, maxBytesToWrite) => {
 
 
   var _random_get = (buffer, size) => randomFill(HEAPU8.subarray(buffer, buffer + size));
+  var _wgpuCommandEncoderBeginRenderPass = (encoderPtr, descriptor) => {
+      
+  
+      function makeColorAttachment(caPtr) {
+        var viewPtr = HEAPU32[(((caPtr)+(4))>>2)];
+        if (viewPtr === 0) {
+          // Null `view` means no attachment in this slot.
+          return undefined;
+        }
+  
+        var depthSlice = HEAPU32[(((caPtr)+(8))>>2)];
+        if (depthSlice == 0xFFFFFFFF) depthSlice = undefined;
+  
+        return {
+          "view": WebGPU.getJsObject(viewPtr),
+          "depthSlice": depthSlice,
+          "resolveTarget": WebGPU.getJsObject(
+            HEAPU32[(((caPtr)+(12))>>2)]),
+          "clearValue": WebGPU.makeColor(caPtr + 24),
+          "loadOp": WebGPU.LoadOp[HEAP32[(((caPtr)+(16))>>2)]],
+          "storeOp": WebGPU.StoreOp[HEAP32[(((caPtr)+(20))>>2)]],
+        };
+      }
+  
+      function makeColorAttachments(count, caPtr) {
+        var attachments = [];
+        for (var i = 0; i < count; ++i) {
+          attachments.push(makeColorAttachment(caPtr + 56 * i));
+        }
+        return attachments;
+      }
+  
+      function makeDepthStencilAttachment(dsaPtr) {
+        if (dsaPtr === 0) return undefined;
+  
+        return {
+          "view": WebGPU.getJsObject(
+            HEAPU32[(((dsaPtr)+(4))>>2)]),
+          "depthClearValue": HEAPF32[(((dsaPtr)+(16))>>2)],
+          "depthLoadOp": WebGPU.LoadOp[HEAP32[(((dsaPtr)+(8))>>2)]],
+          "depthStoreOp": WebGPU.StoreOp[HEAP32[(((dsaPtr)+(12))>>2)]],
+          "depthReadOnly": !!(HEAPU32[(((dsaPtr)+(20))>>2)]),
+          "stencilClearValue": HEAPU32[(((dsaPtr)+(32))>>2)],
+          "stencilLoadOp": WebGPU.LoadOp[HEAP32[(((dsaPtr)+(24))>>2)]],
+          "stencilStoreOp": WebGPU.StoreOp[HEAP32[(((dsaPtr)+(28))>>2)]],
+          "stencilReadOnly": !!(HEAPU32[(((dsaPtr)+(36))>>2)]),
+        };
+      }
+  
+      function makeRenderPassDescriptor(descriptor) {
+        
+        var nextInChainPtr = HEAPU32[((descriptor)>>2)];
+  
+        var maxDrawCount = undefined;
+        if (nextInChainPtr !== 0) {
+          var sType = HEAP32[(((nextInChainPtr)+(4))>>2)];
+          var renderPassMaxDrawCount = nextInChainPtr;
+          
+          // Note: The user could have passed a really huge value here, which is technically valid in
+          // C but will not be allowed by WebGPU in JS because of [EnforceRange]. We intentionally
+          // ignore that case because it's not useful - apps can just pick a smaller maxDrawCount.
+          maxDrawCount = readI53FromI64((renderPassMaxDrawCount)+(8));
+        }
+  
+        var desc = {
+          "label": WebGPU.makeStringFromOptionalStringView(
+            descriptor + 4),
+          "colorAttachments": makeColorAttachments(
+            HEAPU32[(((descriptor)+(12))>>2)],
+            HEAPU32[(((descriptor)+(16))>>2)]),
+          "depthStencilAttachment": makeDepthStencilAttachment(
+            HEAPU32[(((descriptor)+(20))>>2)]),
+          "occlusionQuerySet": WebGPU.getJsObject(
+            HEAPU32[(((descriptor)+(24))>>2)]),
+          "timestampWrites": WebGPU.makePassTimestampWrites(
+            HEAPU32[(((descriptor)+(28))>>2)]),
+          "maxDrawCount": maxDrawCount,
+        };
+        return desc;
+      }
+  
+      var desc = makeRenderPassDescriptor(descriptor);
+  
+      var commandEncoder = WebGPU.getJsObject(encoderPtr);
+      var ptr = _emwgpuCreateRenderPassEncoder(0);
+      WebGPU.Internals.jsObjectInsert(ptr, commandEncoder.beginRenderPass(desc));
+      return ptr;
+    };
+  var _wgpuCommandEncoderFinish = (encoderPtr, descriptor) => {
+      // TODO: Use the descriptor.
+      var commandEncoder = WebGPU.getJsObject(encoderPtr);
+      var ptr = _emwgpuCreateCommandBuffer(0);
+      WebGPU.Internals.jsObjectInsert(ptr, commandEncoder.finish());
+      return ptr;
+    };
+  var _wgpuDeviceCreateBindGroup = (devicePtr, descriptor) => {
+      
+  
+      function makeEntry(entryPtr) {
+        
+  
+        var bufferPtr = HEAPU32[(((entryPtr)+(8))>>2)];
+        var samplerPtr = HEAPU32[(((entryPtr)+(32))>>2)];
+        var textureViewPtr = HEAPU32[(((entryPtr)+(36))>>2)];
+        var externalTexturePtr = 0;
+        WebGPU.iterateExtensions(entryPtr, {
+          14: (ptr) => {
+            externalTexturePtr = HEAPU32[(((ptr)+(8))>>2)];
+          },
+        });
+  
+        var resource;
+        if (bufferPtr) {
+          // Note the sentinel UINT64_MAX will be read as -1.
+          var size = readI53FromI64((entryPtr)+(24));
+          if (size == -1) size = undefined;
+  
+          resource = {
+            "buffer": WebGPU.getJsObject(bufferPtr),
+            "offset": readI53FromI64((entryPtr)+(16)),
+            "size": size,
+          };
+        } else {
+          resource = WebGPU.getJsObject(samplerPtr || textureViewPtr || externalTexturePtr);
+        }
+        return {
+          "binding": HEAPU32[(((entryPtr)+(4))>>2)],
+          "resource": resource,
+        };
+      }
+  
+      function makeEntries(count, entriesPtrs) {
+        var entries = [];
+        for (var i = 0; i < count; ++i) {
+          entries.push(makeEntry(entriesPtrs +
+              40 * i));
+        }
+        return entries;
+      }
+  
+      var desc = {
+        "label": WebGPU.makeStringFromOptionalStringView(
+          descriptor + 4),
+        "layout": WebGPU.getJsObject(
+          HEAPU32[(((descriptor)+(12))>>2)]),
+        "entries": makeEntries(
+          HEAPU32[(((descriptor)+(16))>>2)],
+          HEAPU32[(((descriptor)+(20))>>2)]
+        ),
+      };
+  
+      var device = WebGPU.getJsObject(devicePtr);
+      var ptr = _emwgpuCreateBindGroup(0);
+      WebGPU.Internals.jsObjectInsert(ptr, device.createBindGroup(desc));
+      return ptr;
+    };
+  var _wgpuDeviceCreateBindGroupLayout = (devicePtr, descriptor) => {
+      
+  
+      function makeBufferEntry(substructPtr) {
+        var typeInt =
+          HEAPU32[(((substructPtr)+(4))>>2)];
+        if (!typeInt) return undefined;
+  
+        return {
+          "type": WebGPU.BufferBindingType[typeInt],
+          "hasDynamicOffset":
+            !!(HEAPU32[(((substructPtr)+(8))>>2)]),
+          "minBindingSize":
+            readI53FromI64((substructPtr)+(16)),
+        };
+      }
+  
+      function makeSamplerEntry(substructPtr) {
+        var typeInt =
+          HEAPU32[(((substructPtr)+(4))>>2)];
+        if (!typeInt) return undefined;
+  
+        return {
+          "type": WebGPU.SamplerBindingType[typeInt],
+        };
+      }
+  
+      function makeTextureEntry(substructPtr) {
+        var sampleTypeInt =
+          HEAPU32[(((substructPtr)+(4))>>2)];
+        if (!sampleTypeInt) return undefined;
+  
+        return {
+          "sampleType": WebGPU.TextureSampleType[sampleTypeInt],
+          "viewDimension": WebGPU.TextureViewDimension[HEAP32[(((substructPtr)+(8))>>2)]],
+          "multisampled":
+            !!(HEAPU32[(((substructPtr)+(12))>>2)]),
+        };
+      }
+  
+      function makeStorageTextureEntry(substructPtr) {
+        var accessInt =
+          HEAPU32[(((substructPtr)+(4))>>2)]
+        if (!accessInt) return undefined;
+  
+        return {
+          "access": WebGPU.StorageTextureAccess[accessInt],
+          "format": WebGPU.TextureFormat[HEAP32[(((substructPtr)+(8))>>2)]],
+          "viewDimension": WebGPU.TextureViewDimension[HEAP32[(((substructPtr)+(12))>>2)]],
+        };
+      }
+  
+      function makeEntry(entryPtr) {
+        
+  
+        var entry = {
+          "binding":
+            HEAPU32[(((entryPtr)+(4))>>2)],
+          "visibility":
+            HEAPU32[(((entryPtr)+(8))>>2)],
+          "buffer": makeBufferEntry(entryPtr + 24),
+          "sampler": makeSamplerEntry(entryPtr + 48),
+          "texture": makeTextureEntry(entryPtr + 56),
+          "storageTexture": makeStorageTextureEntry(entryPtr + 72),
+        };
+        WebGPU.iterateExtensions(entryPtr, {
+          13: (ptr) => {
+            entry["externalTexture"] = {};
+          },
+        });
+        return entry;
+      }
+  
+      function makeEntries(count, entriesPtrs) {
+        var entries = [];
+        for (var i = 0; i < count; ++i) {
+          entries.push(makeEntry(entriesPtrs +
+              88 * i));
+        }
+        return entries;
+      }
+  
+      var desc = {
+        "label": WebGPU.makeStringFromOptionalStringView(
+          descriptor + 4),
+        "entries": makeEntries(
+          HEAPU32[(((descriptor)+(12))>>2)],
+          HEAPU32[(((descriptor)+(16))>>2)]
+        ),
+      };
+  
+      var device = WebGPU.getJsObject(devicePtr);
+      var ptr = _emwgpuCreateBindGroupLayout(0);
+      WebGPU.Internals.jsObjectInsert(ptr, device.createBindGroupLayout(desc));
+      return ptr;
+    };
+  var _wgpuDeviceCreateCommandEncoder = (devicePtr, descriptor) => {
+      var desc;
+      if (descriptor) {
+        
+        desc = {
+          "label": WebGPU.makeStringFromOptionalStringView(
+            descriptor + 4),
+        };
+      }
+      var device = WebGPU.getJsObject(devicePtr);
+      var ptr = _emwgpuCreateCommandEncoder(0);
+      WebGPU.Internals.jsObjectInsert(ptr, device.createCommandEncoder(desc));
+      return ptr;
+    };
+  var _wgpuDeviceCreatePipelineLayout = (devicePtr, descriptor) => {
+      
+      var bglCount = HEAPU32[(((descriptor)+(12))>>2)];
+      var bglPtr = HEAPU32[(((descriptor)+(16))>>2)];
+      var bgls = [];
+      for (var i = 0; i < bglCount; ++i) {
+        bgls.push(WebGPU.getJsObject(
+          HEAPU32[(((bglPtr)+(4 * i))>>2)]));
+      }
+      var desc = {
+        "label": WebGPU.makeStringFromOptionalStringView(
+          descriptor + 4),
+        "bindGroupLayouts": bgls,
+        "immediateSize": HEAPU32[(((descriptor)+(20))>>2)],
+      };
+  
+      var device = WebGPU.getJsObject(devicePtr);
+      var ptr = _emwgpuCreatePipelineLayout(0);
+      WebGPU.Internals.jsObjectInsert(ptr, device.createPipelineLayout(desc));
+      return ptr;
+    };
+  var _wgpuDeviceCreateRenderPipeline = (devicePtr, descriptor) => {
+      var desc = WebGPU.makeRenderPipelineDesc(descriptor);
+      var device = WebGPU.getJsObject(devicePtr);
+      var ptr = _emwgpuCreateRenderPipeline(0);
+      WebGPU.Internals.jsObjectInsert(ptr, device.createRenderPipeline(desc));
+      return ptr;
+    };
+  var _wgpuDeviceCreateSampler = (devicePtr, descriptor) => {
+      var desc;
+      if (descriptor) {
+        
+  
+        desc = {
+          "label": WebGPU.makeStringFromOptionalStringView(
+            descriptor + 4),
+          "addressModeU": WebGPU.AddressMode[HEAP32[(((descriptor)+(12))>>2)]],
+          "addressModeV": WebGPU.AddressMode[HEAP32[(((descriptor)+(16))>>2)]],
+          "addressModeW": WebGPU.AddressMode[HEAP32[(((descriptor)+(20))>>2)]],
+          "magFilter": WebGPU.FilterMode[HEAP32[(((descriptor)+(24))>>2)]],
+          "minFilter": WebGPU.FilterMode[HEAP32[(((descriptor)+(28))>>2)]],
+          "mipmapFilter": WebGPU.MipmapFilterMode[HEAP32[(((descriptor)+(32))>>2)]],
+          "lodMinClamp": HEAPF32[(((descriptor)+(36))>>2)],
+          "lodMaxClamp": HEAPF32[(((descriptor)+(40))>>2)],
+          "compare": WebGPU.CompareFunction[HEAP32[(((descriptor)+(44))>>2)]],
+          "maxAnisotropy": HEAPU16[(((descriptor)+(48))>>1)],
+        };
+      }
+  
+      var device = WebGPU.getJsObject(devicePtr);
+      var ptr = _emwgpuCreateSampler(0);
+      WebGPU.Internals.jsObjectInsert(ptr, device.createSampler(desc));
+      return ptr;
+    };
+  var _wgpuDeviceCreateTexture = (devicePtr, descriptor) => {
+      
+      var nextInChainPtr = HEAPU32[((descriptor)>>2)];
+  
+      var textureBindingViewDimension;
+      if (nextInChainPtr !== 0) {
+        var sType = HEAP32[(((nextInChainPtr)+(4))>>2)];
+        var textureBindingViewDimensionDescriptor = nextInChainPtr;
+        
+        textureBindingViewDimension = WebGPU.TextureViewDimension[HEAP32[(((textureBindingViewDimensionDescriptor)+(8))>>2)]];
+      }
+  
+      var desc = {
+        "label": WebGPU.makeStringFromOptionalStringView(
+          descriptor + 4),
+        "size": WebGPU.makeExtent3D(descriptor + 28),
+        "mipLevelCount": HEAPU32[(((descriptor)+(44))>>2)],
+        "sampleCount": HEAPU32[(((descriptor)+(48))>>2)],
+        "dimension": WebGPU.TextureDimension[HEAP32[(((descriptor)+(24))>>2)]],
+        "format": WebGPU.TextureFormat[HEAP32[(((descriptor)+(40))>>2)]],
+        "usage": HEAPU32[(((descriptor)+(16))>>2)],
+        "textureBindingViewDimension": textureBindingViewDimension,
+      };
+  
+      var viewFormatCount = HEAPU32[(((descriptor)+(52))>>2)];
+      if (viewFormatCount) {
+        var viewFormatsPtr = HEAPU32[(((descriptor)+(56))>>2)];
+        // viewFormatsPtr pointer to an array of TextureFormat which is an enum of size uint32_t
+        desc['viewFormats'] = Array.from(HEAP32.subarray((((viewFormatsPtr)>>2)), ((viewFormatsPtr + viewFormatCount * 4)>>2)),
+          format => WebGPU.TextureFormat[format]);
+      }
+  
+      var device = WebGPU.getJsObject(devicePtr);
+      var ptr = _emwgpuCreateTexture(0);
+      WebGPU.Internals.jsObjectInsert(ptr, device.createTexture(desc));
+      return ptr;
+    };
+  var _wgpuDevicePushErrorScope = (devicePtr, filter) => {
+      var device = WebGPU.getJsObject(devicePtr);
+      device.pushErrorScope(WebGPU.ErrorFilter[filter]);
+    };
+  var _wgpuInstanceCreateSurface = (instancePtr, descriptor) => {
+      
+      var nextInChainPtr = HEAPU32[((descriptor)>>2)];
+      var sourceCanvasHTMLSelector = nextInChainPtr;
+  
+      
+      var selectorPtr = HEAPU32[(((sourceCanvasHTMLSelector)+(8))>>2)];
+      
+      var canvas = findCanvasEventTarget(selectorPtr);
+      var context = canvas.getContext('webgpu');
+      if (!context) return 0;
+  
+      context.surfaceLabelWebGPU = WebGPU.makeStringFromOptionalStringView(
+        descriptor + 4
+      );
+  
+      var ptr = _emwgpuCreateSurface(0);
+      WebGPU.Internals.jsObjectInsert(ptr, context);
+      return ptr;
+    };
+  var _wgpuQueueSubmit = (queuePtr, commandCount, commands) => {
+      var queue = WebGPU.getJsObject(queuePtr);
+      var cmds = Array.from(HEAP32.subarray((((commands)>>2)), ((commands + commandCount * 4)>>2)),
+        (id) => WebGPU.getJsObject(id));
+      queue.submit(cmds);
+    };
+  function _wgpuQueueWriteBuffer(queuePtr, bufferPtr, bufferOffset, data, size) {
+    bufferOffset = bigintToI53Checked(bufferOffset);
+  
+  
+      var queue = WebGPU.getJsObject(queuePtr);
+      var buffer = WebGPU.getJsObject(bufferPtr);
+      // There is a size limitation for ArrayBufferView. Work around by passing in a subarray
+      // instead of the whole heap. crbug.com/1201109
+      var subarray = HEAPU8.subarray(data, data + size);
+      queue.writeBuffer(buffer, bufferOffset, subarray, 0, size);
+    ;
+  }
+  var _wgpuQueueWriteTexture = (queuePtr, destinationPtr, data, dataSize, dataLayoutPtr, writeSizePtr) => {
+      var queue = WebGPU.getJsObject(queuePtr);
+  
+      var destination = WebGPU.makeTexelCopyTextureInfo(destinationPtr);
+      var dataLayout = WebGPU.makeTexelCopyBufferLayout(dataLayoutPtr);
+      var writeSize = WebGPU.makeExtent3D(writeSizePtr);
+      // This subarray isn't strictly necessary, but helps work around an issue
+      // where Chromium makes a copy of the entire heap. crbug.com/1134457
+      var subarray = HEAPU8.subarray(data, data + dataSize);
+      queue.writeTexture(destination, subarray, dataLayout, writeSize);
+    };
+  var _wgpuRenderPassEncoderDraw = (passPtr, vertexCount, instanceCount, firstVertex, firstInstance) => {
+      
+      
+      firstVertex >>>= 0;
+      firstInstance >>>= 0;
+      var pass = WebGPU.getJsObject(passPtr);
+      pass.draw(vertexCount, instanceCount, firstVertex, firstInstance);
+    };
+  var _wgpuRenderPassEncoderEnd = (encoderPtr) => {
+      var encoder = WebGPU.getJsObject(encoderPtr);
+      encoder.end();
+    };
+  var _wgpuRenderPassEncoderSetBindGroup = (passPtr, groupIndex, groupPtr, dynamicOffsetCount, dynamicOffsetsPtr) => {
+      
+      var pass = WebGPU.getJsObject(passPtr);
+      var group = WebGPU.getJsObject(groupPtr);
+      if (dynamicOffsetCount == 0) {
+        pass.setBindGroup(groupIndex, group);
+      } else {
+        pass.setBindGroup(groupIndex, group, HEAPU32, ((dynamicOffsetsPtr)>>2), dynamicOffsetCount);
+      }
+    };
+  var _wgpuRenderPassEncoderSetPipeline = (passPtr, pipelinePtr) => {
+      var pass = WebGPU.getJsObject(passPtr);
+      var pipeline = WebGPU.getJsObject(pipelinePtr);
+      pass.setPipeline(pipeline);
+    };
+  var _wgpuRenderPassEncoderSetScissorRect = (passPtr, x, y, w, h) => {
+      
+      
+      
+      
+      var pass = WebGPU.getJsObject(passPtr);
+      pass.setScissorRect(x, y, w, h);
+    };
+  function _wgpuRenderPassEncoderSetVertexBuffer(passPtr, slot, bufferPtr, offset, size) {
+    offset = bigintToI53Checked(offset);
+    size = bigintToI53Checked(size);
+  
+  
+      
+      var pass = WebGPU.getJsObject(passPtr);
+      var buffer = WebGPU.getJsObject(bufferPtr);
+      if (size == -1) size = undefined;
+      pass.setVertexBuffer(slot, buffer, offset, size);
+    ;
+  }
+  var _wgpuSurfaceConfigure = (surfacePtr, config) => {
+      
+      var context = WebGPU.getJsObject(surfacePtr);
+  
+      var canvasSize = [
+        HEAPU32[(((config)+(24))>>2)],
+        HEAPU32[(((config)+(28))>>2)]
+      ];
+  
+      if (canvasSize[0] !== 0) {
+        context["canvas"]["width"] = canvasSize[0];
+      }
+  
+      if (canvasSize[1] !== 0) {
+        context["canvas"]["height"] = canvasSize[1];
+      }
+  
+      var configuration = {
+        "device": WebGPU.getJsObject(HEAPU32[(((config)+(4))>>2)]),
+        "format": WebGPU.TextureFormat[HEAP32[(((config)+(8))>>2)]],
+        "usage": HEAPU32[(((config)+(16))>>2)],
+        "alphaMode": WebGPU.CompositeAlphaMode[HEAP32[(((config)+(40))>>2)]],
+      };
+  
+      var viewFormatCount = HEAPU32[(((config)+(32))>>2)];
+      if (viewFormatCount) {
+        var viewFormatsPtr = HEAPU32[(((config)+(36))>>2)];
+        // viewFormatsPtr pointer to an array of TextureFormat which is an enum of size uint32_t
+        configuration['viewFormats'] = Array.from(HEAP32.subarray((((viewFormatsPtr)>>2)), ((viewFormatsPtr + viewFormatCount * 4)>>2)),
+          format => WebGPU.TextureFormat[format]);
+      }
+  
+      {
+        var nextInChainPtr = HEAPU32[((config)>>2)];
+  
+        if (nextInChainPtr !== 0) {
+          var sType = HEAP32[(((nextInChainPtr)+(4))>>2)];
+          var surfaceColorManagement = nextInChainPtr;
+          
+          configuration.colorSpace = WebGPU.PredefinedColorSpace[HEAP32[(((surfaceColorManagement)+(8))>>2)]];
+          configuration.toneMapping = {
+            mode: WebGPU.ToneMappingMode[HEAP32[(((surfaceColorManagement)+(12))>>2)]],
+          };
+        }
+      }
+  
+      context.configure(configuration);
+    };
+  var _wgpuSurfaceGetCurrentTexture = (surfacePtr, surfaceTexturePtr) => {
+      
+      var context = WebGPU.getJsObject(surfacePtr);
+  
+      try {
+        var texturePtr = _emwgpuCreateTexture(0);
+        WebGPU.Internals.jsObjectInsert(texturePtr, context.getCurrentTexture());
+        HEAPU32[(((surfaceTexturePtr)+(4))>>2)] = texturePtr;
+        HEAP32[(((surfaceTexturePtr)+(8))>>2)] = 1;
+      } catch (ex) {
+        HEAPU32[(((surfaceTexturePtr)+(4))>>2)] = 0;
+        HEAP32[(((surfaceTexturePtr)+(8))>>2)] = 6;
+      }
+    };
+  var _wgpuSurfaceUnconfigure = (surfacePtr) => {
+      var context = WebGPU.getJsObject(surfacePtr);
+      context.unconfigure();
+    };
+  var _wgpuTextureCreateView = (texturePtr, descriptor) => {
+      var desc;
+      if (descriptor) {
+        var swizzle;
+        var nextInChainPtr = HEAPU32[((descriptor)>>2)];
+        if (nextInChainPtr !== 0) {
+          var sType = HEAP32[(((nextInChainPtr)+(4))>>2)];
+          var swizzleDescriptor = nextInChainPtr;
+          
+          var swizzlePtr = swizzleDescriptor + 8;
+          var r = WebGPU.ComponentSwizzle[HEAP32[((swizzlePtr)>>2)]] || 'r';
+          var g = WebGPU.ComponentSwizzle[HEAP32[(((swizzlePtr)+(4))>>2)]] || 'g';
+          var b = WebGPU.ComponentSwizzle[HEAP32[(((swizzlePtr)+(8))>>2)]] || 'b';
+          var a = WebGPU.ComponentSwizzle[HEAP32[(((swizzlePtr)+(12))>>2)]] || 'a';
+          swizzle = `${r}${g}${b}${a}`;
+        }
+  
+        var mipLevelCount = HEAPU32[(((descriptor)+(24))>>2)];
+        var arrayLayerCount = HEAPU32[(((descriptor)+(32))>>2)];
+        desc = {
+          "label": WebGPU.makeStringFromOptionalStringView(
+            descriptor + 4),
+          "format": WebGPU.TextureFormat[HEAP32[(((descriptor)+(12))>>2)]],
+          "dimension": WebGPU.TextureViewDimension[HEAP32[(((descriptor)+(16))>>2)]],
+          "baseMipLevel": HEAPU32[(((descriptor)+(20))>>2)],
+          "mipLevelCount": mipLevelCount === 4294967295 ? undefined : mipLevelCount,
+          "baseArrayLayer": HEAPU32[(((descriptor)+(28))>>2)],
+          "arrayLayerCount": arrayLayerCount === 4294967295 ? undefined : arrayLayerCount,
+          "aspect": WebGPU.TextureAspect[HEAP32[(((descriptor)+(36))>>2)]],
+          "usage": HEAPU32[(((descriptor)+(40))>>2)],
+          "swizzle": swizzle,
+        };
+      }
+  
+      var texture = WebGPU.getJsObject(texturePtr);
+      var ptr = _emwgpuCreateTextureView(0);
+      WebGPU.Internals.jsObjectInsert(ptr, texture.createView(desc));
+      return ptr;
+    };
 
 
 
@@ -9115,6 +10654,7 @@ var stringToUTF8Array = (str, heap, outIdx, maxBytesToWrite) => {
       }
       return func;
     };
+
 
 
 
@@ -9390,85 +10930,89 @@ if (Module['printErr']) err = Module['printErr'];
 // end include: postlibrary.js
 
 var ASM_CONSTS = {
-  735984: ($0) => { if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return $0; try { var saved = localStorage.getItem("claw-mobile:sound"); return saved === null ? $0 : (saved === "1" ? 1 : 0); } catch (e) { return $0; } },  
- 736242: ($0) => { if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return $0; try { var saved = localStorage.getItem("claw-mobile:music"); return saved === null ? $0 : (saved === "1" ? 1 : 0); } catch (e) { return $0; } },  
- 736500: ($0) => { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) { try { localStorage.setItem("claw-mobile:sound", $0 ? "1" : "0"); } catch (e) {} } },  
- 736686: ($0) => { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) { try { localStorage.setItem("claw-mobile:music", $0 ? "1" : "0"); } catch (e) {} } },  
- 736872: ($0) => { try { const name = UTF8ToString($0); let wavFileName = 'sounds/menu/CLICK.WAV'; if (name.includes('SELECT.WAV') || name.includes('SELECT_MENU_ITEM')) { wavFileName = 'sounds/menu/SELECT.WAV'; } else if (name.includes('CLICK.WAV') || name.includes('CHANGE_MENU_ITEM')) { wavFileName = 'sounds/menu/CLICK.WAV'; } else if (name.includes('MENUBED.WAV') || name.includes('MENUMUSIC')) { wavFileName = 'sounds/menu/MENUBED.WAV'; } fetch(wavFileName) .then(function(response) { if (!response.ok) { throw new Error('Failed to load WAV file: ' + response.status + ' ' + response.statusText); } return response.arrayBuffer(); }) .then(function(arrayBuffer) { const audioContext = window.audioContext; return audioContext.decodeAudioData(arrayBuffer); }) .then(function(audioBuffer) { window.soundBuffers = window.soundBuffers || new Map(); window.soundBuffers.set(name, audioBuffer); }) .catch(function(error) { console.error('Error loading WAV file:', error); window.soundBuffers = window.soundBuffers || new Map(); window.soundBuffers.set(name, { type: 'oscillator', frequency: 800, duration: 0.5 }); }); return true; } catch (e) { console.error('Error loading sound:', e); return false; } },  
- 738058: ($0, $1) => { try { const name = UTF8ToString($0); const volume = $1; const soundBuffers = window.soundBuffers; if (!soundBuffers || !soundBuffers.has(name)) { return false; } const soundData = soundBuffers.get(name); const audioContext = window.audioContext; if (soundData.type === 'oscillator') { const oscillator = audioContext.createOscillator(); const gainNode = audioContext.createGain(); oscillator.frequency.setValueAtTime(soundData.frequency, audioContext.currentTime); oscillator.type = 'sine'; gainNode.gain.setValueAtTime(volume * window.soundVolume, audioContext.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + soundData.duration); oscillator.connect(gainNode); gainNode.connect(audioContext.destination); oscillator.start(); oscillator.stop(audioContext.currentTime + soundData.duration); return true; } else { const source = audioContext.createBufferSource(); const gainNode = audioContext.createGain(); source.buffer = soundData; source.loop = false; gainNode.gain.value = volume * window.soundVolume; source.connect(gainNode); gainNode.connect(audioContext.destination); source.start(); return true; } } catch (e) { console.error('Error playing sound:', e); return false; } },  
- 739281: ($0) => { if (window.activeSources && window.activeSources.has(UTF8ToString($0))) { const name = UTF8ToString($0); try { window.activeSources.get(name).stop(); window.activeSources.delete(name); } catch(e) { } } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'stopSound', name: UTF8ToString($0) }); } },  
- 739609: () => { if (window.activeSources) { window.activeSources.forEach((source, path) => { try { source.stop(); } catch(e) { } }); window.activeSources.clear(); } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'stopAllSounds' }); } },  
- 739864: ($0, $1, $2) => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'loadMusic', name: UTF8ToString($0), data: new Uint8Array(HEAPU8.buffer, $1, $2) }); } },  
- 740035: ($0, $1, $2) => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'playMusic', name: UTF8ToString($0), looping: $1, volume: $2 }); } },  
- 740186: () => { if (window.musicSource) { window.musicSource.stop(); window.musicSource = null; } if (window.musicGainNode) { window.musicGainNode = null; } if (window.stopLevelMidi) { window.stopLevelMidi(); } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'stopMusic' }); } },  
- 740483: () => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'pauseMusic' }); } },  
- 740586: () => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'resumeMusic' }); } },  
- 740690: ($0, $1, $2, $3, $4) => { try { const dataPtr = $0; const dataSize = $1; const volume = $2; const loops = $3; const originalPath = UTF8ToString($4); const audioData = new Uint8Array(dataSize); audioData.set(HEAPU8.subarray(dataPtr, dataPtr + dataSize)); const arrayBuffer = audioData.buffer; const header = String.fromCharCode.apply(null, audioData.slice(0, 4)); if (header !== 'RIFF') { console.error('[Audio] Invalid WAV header:', header); return false; } const audioContext = window.audioContext; audioContext.decodeAudioData(arrayBuffer.slice(0)) .then(function(audioBuffer) { window.soundBuffers = window.soundBuffers || new Map(); window.soundBuffers.set(originalPath, audioBuffer); const source = audioContext.createBufferSource(); const gainNode = audioContext.createGain(); source.buffer = audioBuffer; source.loop = (loops === -1); let volumeMultiplier = window.soundVolume; let isMusic = false; if (originalPath.includes('MENUBED.WAV') || originalPath.includes('MENUMUSIC')) { volumeMultiplier = window.musicVolume; isMusic = true; } let finalVolume = volume * volumeMultiplier; if (isMusic && !window.musicEnabled) { finalVolume = 0; } finalVolume = Math.max(0.0, Math.min(1.0, finalVolume)); gainNode.gain.value = finalVolume; if (isMusic) { if (window.musicSource) { try { window.musicSource.stop(); } catch(e) {} } window.musicGainNode = gainNode; window.musicSource = source; window.musicVolume = volumeMultiplier; } window.activeSources = window.activeSources || new Map(); const isLooping = (loops === -1); if (isLooping && !isMusic) { if (window.activeSources.has(originalPath)) { try { window.activeSources.get(originalPath).stop(); } catch(e) {} } window.activeSources.set(originalPath, source); } source.onended = function() { if (window.activeSources && window.activeSources.get(originalPath) === source) { window.activeSources.delete(originalPath); } }; source.connect(gainNode); gainNode.connect(audioContext.destination); source.start(); }) .catch(function(error) { console.error('[Audio] Failed to decode:', originalPath, error); }); return true; } catch (e) { console.error('[Audio] Exception:', e); return false; } },  
- 742812: ($0) => { window.soundVolume = $0; if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'setSoundVolume', volume: $0 }); } },  
- 742956: ($0) => { window.musicEnabled = $0; if (!window.musicEnabled) { if (window.musicGainNode) { window.musicGainNode.gain.value = 0; } } else { if (window.musicGainNode) { window.musicGainNode.gain.value = window.musicVolume; } } if (window.setLevelMidiVolume) { window.setLevelMidiVolume(); } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'setMusicEnabled', enabled: $0 }); } },  
- 743357: ($0) => { window.musicVolume = $0; if (window.musicGainNode && window.musicEnabled) { window.musicGainNode.gain.value = $0; } if (window.setLevelMidiVolume) { window.setLevelMidiVolume(); } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'setMusicVolume', volume: $0 }); } },  
- 743656: () => { try { if (!window.audioContext) { window.AudioContext = window.AudioContext || window.webkitAudioContext; if (!window.AudioContext) { console.error('Web Audio API not supported'); return false; } window.audioContext = new AudioContext(); } if (window.audioContext.state === 'suspended') { window.audioContext.resume(); } window.soundVolume = 1.0; window.musicVolume = 1.0; window.musicEnabled = true; window.soundEnabled = true; return true; } catch (e) { console.error('Error initializing AudioContext:', e); return false; } },  
- 744186: () => { try { if (!window.audioContext || !window.audioContext.audioWorklet) { console.error('AudioWorklet not supported in this browser'); return false; } const audioWorkletScript = 'class GameAudioProcessor extends AudioWorkletProcessor {' + '    constructor() {' + '        super();' + '        this.soundVolume = 1.0;' + '        this.musicVolume = 1.0;' + '        this.port.onmessage = (event) => { this.handleMessage(event.data); };' + '    }' + '    handleMessage(data) {' + '        switch (data.type) {' + '            case "setSoundVolume": this.soundVolume = data.volume; break;' + '            case "setMusicVolume": this.musicVolume = data.volume; break;' + '        }' + '    }' + '    process(inputs, outputs, parameters) {' + '        // Simple audio processing - just pass through with volume control' + '        const output = outputs[0];' + '        if (output && output.length > 0) {' + '            for (let channel = 0; channel < output.length; channel++) {' + '                const outputChannel = output[channel];' + '                if (outputChannel) {' + '                    for (let i = 0; i < outputChannel.length; i++) {' + '                        outputChannel[i] = 0; // Clear output' + '                    }' + '                }' + '            }' + '        }' + '        return true;' + '    }' + '}' + 'registerProcessor("game-audio-processor", GameAudioProcessor);'; const blob = new Blob([audioWorkletScript], { type: 'application/javascript' }); const url = URL.createObjectURL(blob); return new Promise((resolve, reject) => { window.audioContext.audioWorklet.addModule(url) .then(() => { try { window.audioWorkletNode = new AudioWorkletNode(window.audioContext, 'game-audio-processor'); window.audioWorkletNode.connect(window.audioContext.destination); resolve(true); } catch (e) { console.error('Error creating AudioWorkletNode:', e); reject(e); } }) .catch(error => { console.error('Error loading AudioWorklet module:', error); reject(error); }); }).then(() => true).catch(() => false); } catch (e) { console.error('Error setting up AudioWorklet:', e); return false; } },  
- 746299: ($0) => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage(JSON.parse(UTF8ToString($0))); } },  
- 746408: () => { console.log('[Debug] m_videoPlatform is NULL!'); },  
- 746461: () => { var canvas = document.getElementById('canvas'); return canvas ? canvas.width : 640; },  
- 746549: () => { var canvas = document.getElementById('canvas'); return canvas ? canvas.height : 480; },  
- 746638: ($0, $1) => { if (typeof triggerHaptic === 'function') { triggerHaptic($0, UTF8ToString($1)); } },  
- 746724: ($0, $1, $2, $3) => { if (typeof triggerHapticCustom === 'function') { triggerHapticCustom($0, $1, $2, $3); } },  
- 746816: ($0) => { if (typeof setHapticEnabled === 'function') { setHapticEnabled($0); } },  
- 746890: ($0) => { try { localStorage.setItem('claw-web:saves', UTF8ToString($0)); return 1; } catch (e) { console.error('[SaveBridge] Save error:', e); return 0; } },  
- 747040: () => { try { var jsonStr = localStorage.getItem('claw-web:saves'); if (!jsonStr) return 0; var lengthBytes = lengthBytesUTF8(jsonStr) + 1; var ptr = _malloc(lengthBytes); stringToUTF8(jsonStr, ptr, lengthBytes); return ptr; } catch (e) { console.warn('[SaveBridge] Load error:', e); return 0; } },  
- 747332: () => { try { return localStorage.getItem('claw-web:saves') ? 1 : 0; } catch (e) { return 0; } },  
- 747423: () => { try { localStorage.removeItem('claw-web:saves'); return 1; } catch (e) { console.error('[SaveBridge] Delete error:', e); return 0; } },  
- 747560: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.cleanup) { window.webglBridge.cleanup(); } },  
- 747675: ($0, $1, $2, $3) => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.setViewport) { window.webglBridge.setViewport($0, $1, $2, $3); } },  
- 747812: ($0, $1, $2, $3) => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.clear) { window.webglBridge.clear($0, $1, $2, $3); } },  
- 747937: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.present) { window.webglBridge.present(); } },  
- 748052: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.initialize) { return window.webglBridge.initialize() ? 1 : 0; } return 0; },  
- 748198: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.createShaders) { return window.webglBridge.createShaders() ? 1 : 0; } return 0; },  
- 748350: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.createBuffers) { return window.webglBridge.createBuffers() ? 1 : 0; } return 0; },  
- 748502: ($0, $1, $2, $3, $4, $5, $6, $7) => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.renderQuad) { window.webglBridge.renderQuad($0, $1, $2, $3, $4, $5, $6, $7); } },  
- 748653: () => { if (!window.textureBridge) { window.textureBridge = new TextureBridge(); } window.textureBridge.initialize(); },  
- 748767: () => { if (window.textureBridge) { window.textureBridge.shutdown(); delete window.textureBridge; window.textureBridge = null; } },  
- 748892: ($0, $1) => { if (window.textureBridge) { return window.textureBridge.loadTexture(UTF8ToString($0), $1) ? 1 : 0; } return 0; },  
- 749007: ($0) => { return window.textureBridge ? window.textureBridge.getTextureWidth($0) : 0; },  
- 749087: ($0) => { return window.textureBridge ? window.textureBridge.getTextureHeight($0) : 0; },  
- 749168: ($0) => { return window.textureBridge ? window.textureBridge.getTextureFormat($0) : 0; },  
- 749249: ($0) => { return window.textureBridge ? window.textureBridge.hasTransparency($0) : 0; },  
- 749329: ($0) => { if (window.textureBridge) { window.textureBridge.unloadTexture($0); } },  
- 749403: ($0, $1) => { if (window.playLevelMidiBuffer) { var bytes = HEAPU8.slice($0, $0 + $1); window.playLevelMidiBuffer(bytes); } },  
- 749517: () => { window.exportSaveData(); },  
- 749546: () => { window.importSaveData(); },  
- 749575: () => { window.toggleFullscreen(); },  
- 749606: () => { window.toggleAspectRatio(); },  
- 749638: () => { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return 0; return document.fullscreenElement ? 1 : 0; },  
- 749793: () => { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return 0; return document.fullscreenElement ? 0 : 1; },  
- 749948: () => { return window.forceOriginalAspect ? 0 : 1; },  
- 749995: () => { return window.forceOriginalAspect ? 1 : 0; },  
- 750042: () => { var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); var isNativeAndroid = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (iOS || isNativeAndroid) return 0; return document.fullscreenElement ? 1 : 0; },  
- 750374: () => { var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); var isNativeAndroid = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (iOS || isNativeAndroid) return 0; return document.fullscreenElement ? 0 : 1; },  
- 750706: () => { return window.forceOriginalAspect ? 0 : 1; },  
- 750753: () => { return window.forceOriginalAspect ? 1 : 0; },  
- 750800: ($0) => { console.log('[Gamepad C++] Controller ' + $0 + ' connected'); },  
- 750866: ($0) => { console.log('[Gamepad C++] Controller ' + $0 + ' disconnected'); },  
- 750935: () => { return window.devicePixelRatio ? window.devicePixelRatio : 1.0; },  
- 751003: ($0) => { var str = UTF8ToString($0) + '\n\n' + 'Abort/Retry/Ignore/AlwaysIgnore? [ariA] :'; var reply = window.prompt(str, "i"); if (reply === null) { reply = "i"; } return reply.length === 1 ? reply.charCodeAt(0) : -1; },  
- 751218: () => { if (typeof(AudioContext) !== 'undefined') { return true; } else if (typeof(webkitAudioContext) !== 'undefined') { return true; } return false; },  
- 751365: () => { if ((typeof(navigator.mediaDevices) !== 'undefined') && (typeof(navigator.mediaDevices.getUserMedia) !== 'undefined')) { return true; } else if (typeof(navigator.webkitGetUserMedia) !== 'undefined') { return true; } return false; },  
- 751599: ($0) => { if(typeof(Module['SDL2']) === 'undefined') { Module['SDL2'] = {}; } var SDL2 = Module['SDL2']; if (!$0) { SDL2.audio = {}; } else { SDL2.capture = {}; } if (!SDL2.audioContext) { if (typeof(AudioContext) !== 'undefined') { SDL2.audioContext = new AudioContext(); } else if (typeof(webkitAudioContext) !== 'undefined') { SDL2.audioContext = new webkitAudioContext(); } if (SDL2.audioContext) { if ((typeof navigator.userActivation) === 'undefined') { autoResumeAudioContext(SDL2.audioContext); } } } return SDL2.audioContext === undefined ? -1 : 0; },  
- 752151: () => { var SDL2 = Module['SDL2']; return SDL2.audioContext.sampleRate; },  
- 752219: ($0, $1, $2, $3) => { var SDL2 = Module['SDL2']; var have_microphone = function(stream) { if (SDL2.capture.silenceTimer !== undefined) { clearInterval(SDL2.capture.silenceTimer); SDL2.capture.silenceTimer = undefined; SDL2.capture.silenceBuffer = undefined } SDL2.capture.mediaStreamNode = SDL2.audioContext.createMediaStreamSource(stream); SDL2.capture.scriptProcessorNode = SDL2.audioContext.createScriptProcessor($1, $0, 1); SDL2.capture.scriptProcessorNode.onaudioprocess = function(audioProcessingEvent) { if ((SDL2 === undefined) || (SDL2.capture === undefined)) { return; } audioProcessingEvent.outputBuffer.getChannelData(0).fill(0.0); SDL2.capture.currentCaptureBuffer = audioProcessingEvent.inputBuffer; dynCall('vp', $2, [$3]); }; SDL2.capture.mediaStreamNode.connect(SDL2.capture.scriptProcessorNode); SDL2.capture.scriptProcessorNode.connect(SDL2.audioContext.destination); SDL2.capture.stream = stream; }; var no_microphone = function(error) { }; SDL2.capture.silenceBuffer = SDL2.audioContext.createBuffer($0, $1, SDL2.audioContext.sampleRate); SDL2.capture.silenceBuffer.getChannelData(0).fill(0.0); var silence_callback = function() { SDL2.capture.currentCaptureBuffer = SDL2.capture.silenceBuffer; dynCall('vp', $2, [$3]); }; SDL2.capture.silenceTimer = setInterval(silence_callback, ($1 / SDL2.audioContext.sampleRate) * 1000); if ((navigator.mediaDevices !== undefined) && (navigator.mediaDevices.getUserMedia !== undefined)) { navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(have_microphone).catch(no_microphone); } else if (navigator.webkitGetUserMedia !== undefined) { navigator.webkitGetUserMedia({ audio: true, video: false }, have_microphone, no_microphone); } },  
- 753912: ($0, $1, $2, $3) => { var SDL2 = Module['SDL2']; SDL2.audio.scriptProcessorNode = SDL2.audioContext['createScriptProcessor']($1, 0, $0); SDL2.audio.scriptProcessorNode['onaudioprocess'] = function (e) { if ((SDL2 === undefined) || (SDL2.audio === undefined)) { return; } if (SDL2.audio.silenceTimer !== undefined) { clearInterval(SDL2.audio.silenceTimer); SDL2.audio.silenceTimer = undefined; SDL2.audio.silenceBuffer = undefined; } SDL2.audio.currentOutputBuffer = e['outputBuffer']; dynCall('vp', $2, [$3]); }; SDL2.audio.scriptProcessorNode['connect'](SDL2.audioContext['destination']); if (SDL2.audioContext.state === 'suspended') { SDL2.audio.silenceBuffer = SDL2.audioContext.createBuffer($0, $1, SDL2.audioContext.sampleRate); SDL2.audio.silenceBuffer.getChannelData(0).fill(0.0); var silence_callback = function() { if ((typeof navigator.userActivation) !== 'undefined') { if (navigator.userActivation.hasBeenActive) { SDL2.audioContext.resume(); } } SDL2.audio.currentOutputBuffer = SDL2.audio.silenceBuffer; dynCall('vp', $2, [$3]); SDL2.audio.currentOutputBuffer = undefined; }; SDL2.audio.silenceTimer = setInterval(silence_callback, ($1 / SDL2.audioContext.sampleRate) * 1000); } },  
- 755087: ($0, $1) => { var SDL2 = Module['SDL2']; var numChannels = SDL2.capture.currentCaptureBuffer.numberOfChannels; for (var c = 0; c < numChannels; ++c) { var channelData = SDL2.capture.currentCaptureBuffer.getChannelData(c); if (channelData.length != $1) { throw 'Web Audio capture buffer length mismatch! Destination size: ' + channelData.length + ' samples vs expected ' + $1 + ' samples!'; } if (numChannels == 1) { for (var j = 0; j < $1; ++j) { setValue($0 + (j * 4), channelData[j], 'float'); } } else { for (var j = 0; j < $1; ++j) { setValue($0 + (((j * numChannels) + c) * 4), channelData[j], 'float'); } } } },  
- 755692: ($0, $1) => { var SDL2 = Module['SDL2']; var buf = $0 >>> 2; var numChannels = SDL2.audio.currentOutputBuffer['numberOfChannels']; for (var c = 0; c < numChannels; ++c) { var channelData = SDL2.audio.currentOutputBuffer['getChannelData'](c); if (channelData.length != $1) { throw 'Web Audio output buffer length mismatch! Destination size: ' + channelData.length + ' samples vs expected ' + $1 + ' samples!'; } for (var j = 0; j < $1; ++j) { channelData[j] = HEAPF32[buf + (j*numChannels + c)]; } } },  
- 756181: ($0) => { var SDL2 = Module['SDL2']; if ($0) { if (SDL2.capture.silenceTimer !== undefined) { clearInterval(SDL2.capture.silenceTimer); } if (SDL2.capture.stream !== undefined) { var tracks = SDL2.capture.stream.getAudioTracks(); for (var i = 0; i < tracks.length; i++) { SDL2.capture.stream.removeTrack(tracks[i]); } } if (SDL2.capture.scriptProcessorNode !== undefined) { SDL2.capture.scriptProcessorNode.onaudioprocess = function(audioProcessingEvent) {}; SDL2.capture.scriptProcessorNode.disconnect(); } if (SDL2.capture.mediaStreamNode !== undefined) { SDL2.capture.mediaStreamNode.disconnect(); } SDL2.capture = undefined; } else { if (SDL2.audio.scriptProcessorNode != undefined) { SDL2.audio.scriptProcessorNode.disconnect(); } if (SDL2.audio.silenceTimer !== undefined) { clearInterval(SDL2.audio.silenceTimer); } SDL2.audio = undefined; } if ((SDL2.audioContext !== undefined) && (SDL2.audio === undefined) && (SDL2.capture === undefined)) { SDL2.audioContext.close(); SDL2.audioContext = undefined; } },  
- 757187: ($0, $1, $2) => { var w = $0; var h = $1; var pixels = $2; if (!Module['SDL2']) Module['SDL2'] = {}; var SDL2 = Module['SDL2']; if (SDL2.ctxCanvas !== Module['canvas']) { SDL2.ctx = Browser.createContext(Module['canvas'], false, true); SDL2.ctxCanvas = Module['canvas']; } if (SDL2.w !== w || SDL2.h !== h || SDL2.imageCtx !== SDL2.ctx) { SDL2.image = SDL2.ctx.createImageData(w, h); SDL2.w = w; SDL2.h = h; SDL2.imageCtx = SDL2.ctx; } var data = SDL2.image.data; var src = pixels / 4; var dst = 0; var num; if (typeof CanvasPixelArray !== 'undefined' && data instanceof CanvasPixelArray) { num = data.length; while (dst < num) { var val = HEAP32[src]; data[dst ] = val & 0xff; data[dst+1] = (val >> 8) & 0xff; data[dst+2] = (val >> 16) & 0xff; data[dst+3] = 0xff; src++; dst += 4; } } else { if (SDL2.data32Data !== data) { SDL2.data32 = new Int32Array(data.buffer); SDL2.data8 = new Uint8Array(data.buffer); SDL2.data32Data = data; } var data32 = SDL2.data32; num = data32.length; data32.set(HEAP32.subarray(src, src + num)); var data8 = SDL2.data8; var i = 3; var j = i + 4*num; if (num % 8 == 0) { while (i < j) { data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; } } else { while (i < j) { data8[i] = 0xff; i = i + 4 | 0; } } } SDL2.ctx.putImageData(SDL2.image, 0, 0); },  
- 758653: ($0, $1, $2, $3, $4) => { var w = $0; var h = $1; var hot_x = $2; var hot_y = $3; var pixels = $4; var canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h; var ctx = canvas.getContext("2d"); var image = ctx.createImageData(w, h); var data = image.data; var src = pixels / 4; var dst = 0; var num; if (typeof CanvasPixelArray !== 'undefined' && data instanceof CanvasPixelArray) { num = data.length; while (dst < num) { var val = HEAP32[src]; data[dst ] = val & 0xff; data[dst+1] = (val >> 8) & 0xff; data[dst+2] = (val >> 16) & 0xff; data[dst+3] = (val >> 24) & 0xff; src++; dst += 4; } } else { var data32 = new Int32Array(data.buffer); num = data32.length; data32.set(HEAP32.subarray(src, src + num)); } ctx.putImageData(image, 0, 0); var url = hot_x === 0 && hot_y === 0 ? "url(" + canvas.toDataURL() + "), auto" : "url(" + canvas.toDataURL() + ") " + hot_x + " " + hot_y + ", auto"; var urlBuf = _malloc(url.length + 1); stringToUTF8(url, urlBuf, url.length + 1); return urlBuf; },  
- 759641: ($0) => { if (Module['canvas']) { Module['canvas'].style['cursor'] = UTF8ToString($0); } },  
- 759724: () => { if (Module['canvas']) { Module['canvas'].style['cursor'] = 'none'; } },  
- 759793: () => { return window.innerWidth; },  
- 759823: () => { return window.innerHeight; }
+  742592: ($0) => { if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return $0; try { var saved = localStorage.getItem("claw-mobile:sound"); return saved === null ? $0 : (saved === "1" ? 1 : 0); } catch (e) { return $0; } },  
+ 742850: ($0) => { if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return $0; try { var saved = localStorage.getItem("claw-mobile:music"); return saved === null ? $0 : (saved === "1" ? 1 : 0); } catch (e) { return $0; } },  
+ 743108: ($0) => { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) { try { localStorage.setItem("claw-mobile:sound", $0 ? "1" : "0"); } catch (e) {} } },  
+ 743294: ($0) => { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) { try { localStorage.setItem("claw-mobile:music", $0 ? "1" : "0"); } catch (e) {} } },  
+ 743480: ($0) => { try { const name = UTF8ToString($0); let wavFileName = 'sounds/menu/CLICK.WAV'; if (name.includes('SELECT.WAV') || name.includes('SELECT_MENU_ITEM')) { wavFileName = 'sounds/menu/SELECT.WAV'; } else if (name.includes('CLICK.WAV') || name.includes('CHANGE_MENU_ITEM')) { wavFileName = 'sounds/menu/CLICK.WAV'; } else if (name.includes('MENUBED.WAV') || name.includes('MENUMUSIC')) { wavFileName = 'sounds/menu/MENUBED.WAV'; } fetch(wavFileName) .then(function(response) { if (!response.ok) { throw new Error('Failed to load WAV file: ' + response.status + ' ' + response.statusText); } return response.arrayBuffer(); }) .then(function(arrayBuffer) { const audioContext = window.audioContext; return audioContext.decodeAudioData(arrayBuffer); }) .then(function(audioBuffer) { window.soundBuffers = window.soundBuffers || new Map(); window.soundBuffers.set(name, audioBuffer); }) .catch(function(error) { console.error('Error loading WAV file:', error); window.soundBuffers = window.soundBuffers || new Map(); window.soundBuffers.set(name, { type: 'oscillator', frequency: 800, duration: 0.5 }); }); return true; } catch (e) { console.error('Error loading sound:', e); return false; } },  
+ 744666: ($0, $1) => { try { const name = UTF8ToString($0); const volume = $1; const soundBuffers = window.soundBuffers; if (!soundBuffers || !soundBuffers.has(name)) { return false; } const soundData = soundBuffers.get(name); const audioContext = window.audioContext; if (soundData.type === 'oscillator') { const oscillator = audioContext.createOscillator(); const gainNode = audioContext.createGain(); oscillator.frequency.setValueAtTime(soundData.frequency, audioContext.currentTime); oscillator.type = 'sine'; gainNode.gain.setValueAtTime(volume * window.soundVolume, audioContext.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + soundData.duration); oscillator.connect(gainNode); gainNode.connect(audioContext.destination); oscillator.start(); oscillator.stop(audioContext.currentTime + soundData.duration); return true; } else { const source = audioContext.createBufferSource(); const gainNode = audioContext.createGain(); source.buffer = soundData; source.loop = false; gainNode.gain.value = volume * window.soundVolume; source.connect(gainNode); gainNode.connect(audioContext.destination); source.start(); return true; } } catch (e) { console.error('Error playing sound:', e); return false; } },  
+ 745889: ($0) => { if (window.activeSources && window.activeSources.has(UTF8ToString($0))) { const name = UTF8ToString($0); try { window.activeSources.get(name).stop(); window.activeSources.delete(name); } catch(e) { } } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'stopSound', name: UTF8ToString($0) }); } },  
+ 746217: () => { if (window.activeSources) { window.activeSources.forEach((source, path) => { try { source.stop(); } catch(e) { } }); window.activeSources.clear(); } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'stopAllSounds' }); } },  
+ 746472: ($0, $1, $2) => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'loadMusic', name: UTF8ToString($0), data: new Uint8Array(HEAPU8.buffer, $1, $2) }); } },  
+ 746643: ($0, $1, $2) => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'playMusic', name: UTF8ToString($0), looping: $1, volume: $2 }); } },  
+ 746794: () => { if (window.musicSource) { window.musicSource.stop(); window.musicSource = null; } if (window.musicGainNode) { window.musicGainNode = null; } if (window.stopLevelMidi) { window.stopLevelMidi(); } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'stopMusic' }); } },  
+ 747091: () => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'pauseMusic' }); } },  
+ 747194: () => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'resumeMusic' }); } },  
+ 747298: ($0, $1, $2, $3, $4) => { try { const dataPtr = $0; const dataSize = $1; const volume = $2; const loops = $3; const originalPath = UTF8ToString($4); const audioData = new Uint8Array(dataSize); audioData.set(HEAPU8.subarray(dataPtr, dataPtr + dataSize)); const arrayBuffer = audioData.buffer; const header = String.fromCharCode.apply(null, audioData.slice(0, 4)); if (header !== 'RIFF') { console.error('[Audio] Invalid WAV header:', header); return false; } const audioContext = window.audioContext; audioContext.decodeAudioData(arrayBuffer.slice(0)) .then(function(audioBuffer) { window.soundBuffers = window.soundBuffers || new Map(); window.soundBuffers.set(originalPath, audioBuffer); const source = audioContext.createBufferSource(); const gainNode = audioContext.createGain(); source.buffer = audioBuffer; source.loop = (loops === -1); let volumeMultiplier = window.soundVolume; let isMusic = false; if (originalPath.includes('MENUBED.WAV') || originalPath.includes('MENUMUSIC')) { volumeMultiplier = window.musicVolume; isMusic = true; } let finalVolume = volume * volumeMultiplier; if (isMusic && !window.musicEnabled) { finalVolume = 0; } finalVolume = Math.max(0.0, Math.min(1.0, finalVolume)); gainNode.gain.value = finalVolume; if (isMusic) { if (window.musicSource) { try { window.musicSource.stop(); } catch(e) {} } window.musicGainNode = gainNode; window.musicSource = source; window.musicVolume = volumeMultiplier; } window.activeSources = window.activeSources || new Map(); const isLooping = (loops === -1); if (isLooping && !isMusic) { if (window.activeSources.has(originalPath)) { try { window.activeSources.get(originalPath).stop(); } catch(e) {} } window.activeSources.set(originalPath, source); } source.onended = function() { if (window.activeSources && window.activeSources.get(originalPath) === source) { window.activeSources.delete(originalPath); } }; source.connect(gainNode); gainNode.connect(audioContext.destination); source.start(); }) .catch(function(error) { console.error('[Audio] Failed to decode:', originalPath, error); }); return true; } catch (e) { console.error('[Audio] Exception:', e); return false; } },  
+ 749420: ($0) => { window.soundVolume = $0; if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'setSoundVolume', volume: $0 }); } },  
+ 749564: ($0) => { window.musicEnabled = $0; if (!window.musicEnabled) { if (window.musicGainNode) { window.musicGainNode.gain.value = 0; } } else { if (window.musicGainNode) { window.musicGainNode.gain.value = window.musicVolume; } } if (window.setLevelMidiVolume) { window.setLevelMidiVolume(); } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'setMusicEnabled', enabled: $0 }); } },  
+ 749965: ($0) => { window.musicVolume = $0; if (window.musicGainNode && window.musicEnabled) { window.musicGainNode.gain.value = $0; } if (window.setLevelMidiVolume) { window.setLevelMidiVolume(); } if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage({ type: 'setMusicVolume', volume: $0 }); } },  
+ 750264: () => { try { if (!window.audioContext) { window.AudioContext = window.AudioContext || window.webkitAudioContext; if (!window.AudioContext) { console.error('Web Audio API not supported'); return false; } window.audioContext = new AudioContext(); } if (window.audioContext.state === 'suspended') { window.audioContext.resume(); } window.soundVolume = 1.0; window.musicVolume = 1.0; window.musicEnabled = true; window.soundEnabled = true; return true; } catch (e) { console.error('Error initializing AudioContext:', e); return false; } },  
+ 750794: () => { try { if (!window.audioContext || !window.audioContext.audioWorklet) { console.error('AudioWorklet not supported in this browser'); return false; } const audioWorkletScript = 'class GameAudioProcessor extends AudioWorkletProcessor {' + '    constructor() {' + '        super();' + '        this.soundVolume = 1.0;' + '        this.musicVolume = 1.0;' + '        this.port.onmessage = (event) => { this.handleMessage(event.data); };' + '    }' + '    handleMessage(data) {' + '        switch (data.type) {' + '            case "setSoundVolume": this.soundVolume = data.volume; break;' + '            case "setMusicVolume": this.musicVolume = data.volume; break;' + '        }' + '    }' + '    process(inputs, outputs, parameters) {' + '        // Simple audio processing - just pass through with volume control' + '        const output = outputs[0];' + '        if (output && output.length > 0) {' + '            for (let channel = 0; channel < output.length; channel++) {' + '                const outputChannel = output[channel];' + '                if (outputChannel) {' + '                    for (let i = 0; i < outputChannel.length; i++) {' + '                        outputChannel[i] = 0; // Clear output' + '                    }' + '                }' + '            }' + '        }' + '        return true;' + '    }' + '}' + 'registerProcessor("game-audio-processor", GameAudioProcessor);'; const blob = new Blob([audioWorkletScript], { type: 'application/javascript' }); const url = URL.createObjectURL(blob); return new Promise((resolve, reject) => { window.audioContext.audioWorklet.addModule(url) .then(() => { try { window.audioWorkletNode = new AudioWorkletNode(window.audioContext, 'game-audio-processor'); window.audioWorkletNode.connect(window.audioContext.destination); resolve(true); } catch (e) { console.error('Error creating AudioWorkletNode:', e); reject(e); } }) .catch(error => { console.error('Error loading AudioWorklet module:', error); reject(error); }); }).then(() => true).catch(() => false); } catch (e) { console.error('Error setting up AudioWorklet:', e); return false; } },  
+ 752907: ($0) => { if (window.audioWorkletNode) { window.audioWorkletNode.port.postMessage(JSON.parse(UTF8ToString($0))); } },  
+ 753016: () => { console.log('[Debug] m_videoPlatform is NULL!'); },  
+ 753069: () => { var canvas = document.getElementById('canvas'); return canvas ? canvas.width : 640; },  
+ 753157: () => { var canvas = document.getElementById('canvas'); return canvas ? canvas.height : 480; },  
+ 753246: ($0, $1) => { if (typeof triggerHaptic === 'function') { triggerHaptic($0, UTF8ToString($1)); } },  
+ 753332: ($0, $1, $2, $3) => { if (typeof triggerHapticCustom === 'function') { triggerHapticCustom($0, $1, $2, $3); } },  
+ 753424: ($0) => { if (typeof setHapticEnabled === 'function') { setHapticEnabled($0); } },  
+ 753498: ($0) => { try { localStorage.setItem('claw-web:saves', UTF8ToString($0)); return 1; } catch (e) { console.error('[SaveBridge] Save error:', e); return 0; } },  
+ 753648: () => { try { var jsonStr = localStorage.getItem('claw-web:saves'); if (!jsonStr) return 0; var lengthBytes = lengthBytesUTF8(jsonStr) + 1; var ptr = _malloc(lengthBytes); stringToUTF8(jsonStr, ptr, lengthBytes); return ptr; } catch (e) { console.warn('[SaveBridge] Load error:', e); return 0; } },  
+ 753940: () => { try { return localStorage.getItem('claw-web:saves') ? 1 : 0; } catch (e) { return 0; } },  
+ 754031: () => { try { localStorage.removeItem('claw-web:saves'); return 1; } catch (e) { console.error('[SaveBridge] Delete error:', e); return 0; } },  
+ 754168: () => { try { var r = new URLSearchParams(location.search).get('renderer'); return (r === 'sdl' || r === 'webgl') ? 0 : 1; } catch (e) { return 1; } },  
+ 754313: () => { try { return (navigator.gpu && typeof navigator.gpu.requestAdapter === 'function') ? 1 : 0; } catch (e) { return 0; } },  
+ 754435: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.cleanup) { window.webglBridge.cleanup(); } },  
+ 754550: ($0, $1, $2, $3) => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.setViewport) { window.webglBridge.setViewport($0, $1, $2, $3); } },  
+ 754687: ($0, $1, $2, $3) => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.clear) { window.webglBridge.clear($0, $1, $2, $3); } },  
+ 754812: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.present) { window.webglBridge.present(); } },  
+ 754927: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.initialize) { return window.webglBridge.initialize() ? 1 : 0; } return 0; },  
+ 755073: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.createShaders) { return window.webglBridge.createShaders() ? 1 : 0; } return 0; },  
+ 755225: () => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.createBuffers) { return window.webglBridge.createBuffers() ? 1 : 0; } return 0; },  
+ 755377: ($0, $1, $2, $3, $4, $5, $6, $7) => { if (typeof window.webglBridge !== 'undefined' && window.webglBridge.renderQuad) { window.webglBridge.renderQuad($0, $1, $2, $3, $4, $5, $6, $7); } },  
+ 755528: () => { if (!window.textureBridge) { window.textureBridge = new TextureBridge(); } window.textureBridge.initialize(); },  
+ 755642: () => { if (window.textureBridge) { window.textureBridge.shutdown(); delete window.textureBridge; window.textureBridge = null; } },  
+ 755767: ($0, $1) => { if (window.textureBridge) { return window.textureBridge.loadTexture(UTF8ToString($0), $1) ? 1 : 0; } return 0; },  
+ 755882: ($0) => { return window.textureBridge ? window.textureBridge.getTextureWidth($0) : 0; },  
+ 755962: ($0) => { return window.textureBridge ? window.textureBridge.getTextureHeight($0) : 0; },  
+ 756043: ($0) => { return window.textureBridge ? window.textureBridge.getTextureFormat($0) : 0; },  
+ 756124: ($0) => { return window.textureBridge ? window.textureBridge.hasTransparency($0) : 0; },  
+ 756204: ($0) => { if (window.textureBridge) { window.textureBridge.unloadTexture($0); } },  
+ 756278: ($0, $1) => { if (window.playLevelMidiBuffer) { var bytes = HEAPU8.slice($0, $0 + $1); window.playLevelMidiBuffer(bytes); } },  
+ 756392: () => { window.exportSaveData(); },  
+ 756421: () => { window.importSaveData(); },  
+ 756450: () => { window.toggleFullscreen(); },  
+ 756481: () => { window.toggleAspectRatio(); },  
+ 756513: () => { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return 0; return document.fullscreenElement ? 1 : 0; },  
+ 756668: () => { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return 0; return document.fullscreenElement ? 0 : 1; },  
+ 756823: () => { return window.forceOriginalAspect ? 0 : 1; },  
+ 756870: () => { return window.forceOriginalAspect ? 1 : 0; },  
+ 756917: () => { var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); var isNativeAndroid = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (iOS || isNativeAndroid) return 0; return document.fullscreenElement ? 1 : 0; },  
+ 757249: () => { var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); var isNativeAndroid = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (iOS || isNativeAndroid) return 0; return document.fullscreenElement ? 0 : 1; },  
+ 757581: () => { return window.forceOriginalAspect ? 0 : 1; },  
+ 757628: () => { return window.forceOriginalAspect ? 1 : 0; },  
+ 757675: ($0) => { console.log('[Gamepad C++] Controller ' + $0 + ' connected'); },  
+ 757741: ($0) => { console.log('[Gamepad C++] Controller ' + $0 + ' disconnected'); },  
+ 757810: () => { return window.devicePixelRatio ? window.devicePixelRatio : 1.0; },  
+ 757878: ($0) => { var str = UTF8ToString($0) + '\n\n' + 'Abort/Retry/Ignore/AlwaysIgnore? [ariA] :'; var reply = window.prompt(str, "i"); if (reply === null) { reply = "i"; } return reply.length === 1 ? reply.charCodeAt(0) : -1; },  
+ 758093: () => { if (typeof(AudioContext) !== 'undefined') { return true; } else if (typeof(webkitAudioContext) !== 'undefined') { return true; } return false; },  
+ 758240: () => { if ((typeof(navigator.mediaDevices) !== 'undefined') && (typeof(navigator.mediaDevices.getUserMedia) !== 'undefined')) { return true; } else if (typeof(navigator.webkitGetUserMedia) !== 'undefined') { return true; } return false; },  
+ 758474: ($0) => { if(typeof(Module['SDL2']) === 'undefined') { Module['SDL2'] = {}; } var SDL2 = Module['SDL2']; if (!$0) { SDL2.audio = {}; } else { SDL2.capture = {}; } if (!SDL2.audioContext) { if (typeof(AudioContext) !== 'undefined') { SDL2.audioContext = new AudioContext(); } else if (typeof(webkitAudioContext) !== 'undefined') { SDL2.audioContext = new webkitAudioContext(); } if (SDL2.audioContext) { if ((typeof navigator.userActivation) === 'undefined') { autoResumeAudioContext(SDL2.audioContext); } } } return SDL2.audioContext === undefined ? -1 : 0; },  
+ 759026: () => { var SDL2 = Module['SDL2']; return SDL2.audioContext.sampleRate; },  
+ 759094: ($0, $1, $2, $3) => { var SDL2 = Module['SDL2']; var have_microphone = function(stream) { if (SDL2.capture.silenceTimer !== undefined) { clearInterval(SDL2.capture.silenceTimer); SDL2.capture.silenceTimer = undefined; SDL2.capture.silenceBuffer = undefined } SDL2.capture.mediaStreamNode = SDL2.audioContext.createMediaStreamSource(stream); SDL2.capture.scriptProcessorNode = SDL2.audioContext.createScriptProcessor($1, $0, 1); SDL2.capture.scriptProcessorNode.onaudioprocess = function(audioProcessingEvent) { if ((SDL2 === undefined) || (SDL2.capture === undefined)) { return; } audioProcessingEvent.outputBuffer.getChannelData(0).fill(0.0); SDL2.capture.currentCaptureBuffer = audioProcessingEvent.inputBuffer; dynCall('vp', $2, [$3]); }; SDL2.capture.mediaStreamNode.connect(SDL2.capture.scriptProcessorNode); SDL2.capture.scriptProcessorNode.connect(SDL2.audioContext.destination); SDL2.capture.stream = stream; }; var no_microphone = function(error) { }; SDL2.capture.silenceBuffer = SDL2.audioContext.createBuffer($0, $1, SDL2.audioContext.sampleRate); SDL2.capture.silenceBuffer.getChannelData(0).fill(0.0); var silence_callback = function() { SDL2.capture.currentCaptureBuffer = SDL2.capture.silenceBuffer; dynCall('vp', $2, [$3]); }; SDL2.capture.silenceTimer = setInterval(silence_callback, ($1 / SDL2.audioContext.sampleRate) * 1000); if ((navigator.mediaDevices !== undefined) && (navigator.mediaDevices.getUserMedia !== undefined)) { navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(have_microphone).catch(no_microphone); } else if (navigator.webkitGetUserMedia !== undefined) { navigator.webkitGetUserMedia({ audio: true, video: false }, have_microphone, no_microphone); } },  
+ 760787: ($0, $1, $2, $3) => { var SDL2 = Module['SDL2']; SDL2.audio.scriptProcessorNode = SDL2.audioContext['createScriptProcessor']($1, 0, $0); SDL2.audio.scriptProcessorNode['onaudioprocess'] = function (e) { if ((SDL2 === undefined) || (SDL2.audio === undefined)) { return; } if (SDL2.audio.silenceTimer !== undefined) { clearInterval(SDL2.audio.silenceTimer); SDL2.audio.silenceTimer = undefined; SDL2.audio.silenceBuffer = undefined; } SDL2.audio.currentOutputBuffer = e['outputBuffer']; dynCall('vp', $2, [$3]); }; SDL2.audio.scriptProcessorNode['connect'](SDL2.audioContext['destination']); if (SDL2.audioContext.state === 'suspended') { SDL2.audio.silenceBuffer = SDL2.audioContext.createBuffer($0, $1, SDL2.audioContext.sampleRate); SDL2.audio.silenceBuffer.getChannelData(0).fill(0.0); var silence_callback = function() { if ((typeof navigator.userActivation) !== 'undefined') { if (navigator.userActivation.hasBeenActive) { SDL2.audioContext.resume(); } } SDL2.audio.currentOutputBuffer = SDL2.audio.silenceBuffer; dynCall('vp', $2, [$3]); SDL2.audio.currentOutputBuffer = undefined; }; SDL2.audio.silenceTimer = setInterval(silence_callback, ($1 / SDL2.audioContext.sampleRate) * 1000); } },  
+ 761962: ($0, $1) => { var SDL2 = Module['SDL2']; var numChannels = SDL2.capture.currentCaptureBuffer.numberOfChannels; for (var c = 0; c < numChannels; ++c) { var channelData = SDL2.capture.currentCaptureBuffer.getChannelData(c); if (channelData.length != $1) { throw 'Web Audio capture buffer length mismatch! Destination size: ' + channelData.length + ' samples vs expected ' + $1 + ' samples!'; } if (numChannels == 1) { for (var j = 0; j < $1; ++j) { setValue($0 + (j * 4), channelData[j], 'float'); } } else { for (var j = 0; j < $1; ++j) { setValue($0 + (((j * numChannels) + c) * 4), channelData[j], 'float'); } } } },  
+ 762567: ($0, $1) => { var SDL2 = Module['SDL2']; var buf = $0 >>> 2; var numChannels = SDL2.audio.currentOutputBuffer['numberOfChannels']; for (var c = 0; c < numChannels; ++c) { var channelData = SDL2.audio.currentOutputBuffer['getChannelData'](c); if (channelData.length != $1) { throw 'Web Audio output buffer length mismatch! Destination size: ' + channelData.length + ' samples vs expected ' + $1 + ' samples!'; } for (var j = 0; j < $1; ++j) { channelData[j] = HEAPF32[buf + (j*numChannels + c)]; } } },  
+ 763056: ($0) => { var SDL2 = Module['SDL2']; if ($0) { if (SDL2.capture.silenceTimer !== undefined) { clearInterval(SDL2.capture.silenceTimer); } if (SDL2.capture.stream !== undefined) { var tracks = SDL2.capture.stream.getAudioTracks(); for (var i = 0; i < tracks.length; i++) { SDL2.capture.stream.removeTrack(tracks[i]); } } if (SDL2.capture.scriptProcessorNode !== undefined) { SDL2.capture.scriptProcessorNode.onaudioprocess = function(audioProcessingEvent) {}; SDL2.capture.scriptProcessorNode.disconnect(); } if (SDL2.capture.mediaStreamNode !== undefined) { SDL2.capture.mediaStreamNode.disconnect(); } SDL2.capture = undefined; } else { if (SDL2.audio.scriptProcessorNode != undefined) { SDL2.audio.scriptProcessorNode.disconnect(); } if (SDL2.audio.silenceTimer !== undefined) { clearInterval(SDL2.audio.silenceTimer); } SDL2.audio = undefined; } if ((SDL2.audioContext !== undefined) && (SDL2.audio === undefined) && (SDL2.capture === undefined)) { SDL2.audioContext.close(); SDL2.audioContext = undefined; } },  
+ 764062: ($0, $1, $2) => { var w = $0; var h = $1; var pixels = $2; if (!Module['SDL2']) Module['SDL2'] = {}; var SDL2 = Module['SDL2']; if (SDL2.ctxCanvas !== Module['canvas']) { SDL2.ctx = Browser.createContext(Module['canvas'], false, true); SDL2.ctxCanvas = Module['canvas']; } if (SDL2.w !== w || SDL2.h !== h || SDL2.imageCtx !== SDL2.ctx) { SDL2.image = SDL2.ctx.createImageData(w, h); SDL2.w = w; SDL2.h = h; SDL2.imageCtx = SDL2.ctx; } var data = SDL2.image.data; var src = pixels / 4; var dst = 0; var num; if (typeof CanvasPixelArray !== 'undefined' && data instanceof CanvasPixelArray) { num = data.length; while (dst < num) { var val = HEAP32[src]; data[dst ] = val & 0xff; data[dst+1] = (val >> 8) & 0xff; data[dst+2] = (val >> 16) & 0xff; data[dst+3] = 0xff; src++; dst += 4; } } else { if (SDL2.data32Data !== data) { SDL2.data32 = new Int32Array(data.buffer); SDL2.data8 = new Uint8Array(data.buffer); SDL2.data32Data = data; } var data32 = SDL2.data32; num = data32.length; data32.set(HEAP32.subarray(src, src + num)); var data8 = SDL2.data8; var i = 3; var j = i + 4*num; if (num % 8 == 0) { while (i < j) { data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; data8[i] = 0xff; i = i + 4 | 0; } } else { while (i < j) { data8[i] = 0xff; i = i + 4 | 0; } } } SDL2.ctx.putImageData(SDL2.image, 0, 0); },  
+ 765528: ($0, $1, $2, $3, $4) => { var w = $0; var h = $1; var hot_x = $2; var hot_y = $3; var pixels = $4; var canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h; var ctx = canvas.getContext("2d"); var image = ctx.createImageData(w, h); var data = image.data; var src = pixels / 4; var dst = 0; var num; if (typeof CanvasPixelArray !== 'undefined' && data instanceof CanvasPixelArray) { num = data.length; while (dst < num) { var val = HEAP32[src]; data[dst ] = val & 0xff; data[dst+1] = (val >> 8) & 0xff; data[dst+2] = (val >> 16) & 0xff; data[dst+3] = (val >> 24) & 0xff; src++; dst += 4; } } else { var data32 = new Int32Array(data.buffer); num = data32.length; data32.set(HEAP32.subarray(src, src + num)); } ctx.putImageData(image, 0, 0); var url = hot_x === 0 && hot_y === 0 ? "url(" + canvas.toDataURL() + "), auto" : "url(" + canvas.toDataURL() + ") " + hot_x + " " + hot_y + ", auto"; var urlBuf = _malloc(url.length + 1); stringToUTF8(url, urlBuf, url.length + 1); return urlBuf; },  
+ 766516: ($0) => { if (Module['canvas']) { Module['canvas'].style['cursor'] = UTF8ToString($0); } },  
+ 766599: () => { if (Module['canvas']) { Module['canvas'].style['cursor'] = 'none'; } },  
+ 766668: () => { return window.innerWidth; },  
+ 766698: () => { return window.innerHeight; }
 };
+function __asyncjs__openclaw_probe_webgpu() { return Asyncify.handleAsync(async () => { const timeoutMs = 3000; const bounded = (promise, what) => new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error(what + ' timed out')), timeoutMs); promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); }); }); let device = null; try { const adapter = await bounded(navigator.gpu.requestAdapter(), 'requestAdapter'); if (!adapter) return 0; device = await bounded(adapter.requestDevice(), 'requestDevice'); if (!device) return 0; const canvas = document.createElement('canvas'); canvas.width = 1; canvas.height = 1; const ctx = canvas.getContext('webgpu'); if (!ctx) return 0; ctx.configure({ device: device, format: 'rgba16float', colorSpace: 'srgb', toneMapping: { mode: 'extended' }, alphaMode: 'opaque' }); ctx.unconfigure(); return 1; } catch (e) { console.warn('[render] webgpu probe failed:', e && e.message ? e.message : e); return 0; } finally { if (device) { try { device.destroy(); } catch (e) { } } } }); }
+function js_HdrQueryNumber(key) { const v = new URLSearchParams(window.location.search).get(UTF8ToString(key)); if (v === null) return NaN; return parseFloat(v); }
 function js_CreatePlayer() { if (!Module.genericVideoPlayers) Module.genericVideoPlayers = {}; var id = Object.keys(Module.genericVideoPlayers).length + 1; Module.genericVideoPlayers[id] = { video : document.createElement('video'), ready : false }; return id; }
 function js_DestroyPlayer(id) { if (Module.genericVideoPlayers && Module.genericVideoPlayers[id]) { var player = Module.genericVideoPlayers[id]; if (player.keyHandler) { document.removeEventListener('keydown', player.keyHandler, true); player.keyHandler = null; } if (player.video && player.video.parentNode) { player.video.parentNode.removeChild(player.video); } delete Module.genericVideoPlayers[id]; } }
 function js_LoadVideo(id,url) { var player = Module.genericVideoPlayers[id]; if (player) { player.ended = false; player.error = false; player.video.crossOrigin = "anonymous"; player.video.src = UTF8ToString(url); player.video.onended = function() { player.ended = true; if (player.keyHandler) { document.removeEventListener('keydown', player.keyHandler, true); player.keyHandler = null; } if (player.video.parentNode) { player.video.parentNode.removeChild(player.video); } }; player.video.onerror = function() { player.error = true; if (player.keyHandler) { document.removeEventListener('keydown', player.keyHandler, true); player.keyHandler = null; } if (player.video.parentNode) { player.video.parentNode.removeChild(player.video); } }; } }
@@ -9481,6 +11025,8 @@ function js_PauseVideo(id) { var player = Module.genericVideoPlayers[id]; if (pl
 var _main,
   _free,
   _OnJSSaveDataImported,
+  _OnJSHdrParams,
+  _GetJSHdrParam,
   _malloc,
   _OnJSGamepadConnected,
   _OnJSGamepadDisconnected,
@@ -9499,8 +11045,41 @@ var _main,
   _GetGameWidth,
   _GetGameHeight,
   _OnJSFullscreenChange,
+  _emwgpuCreateBindGroup,
+  _emwgpuCreateBindGroupLayout,
+  _emwgpuCreateCommandBuffer,
+  _emwgpuCreateCommandEncoder,
+  _emwgpuCreateComputePassEncoder,
+  _emwgpuCreateComputePipeline,
+  _emwgpuCreateExternalTexture,
+  _emwgpuCreatePipelineLayout,
+  _emwgpuCreateQuerySet,
+  _emwgpuCreateRenderBundle,
+  _emwgpuCreateRenderBundleEncoder,
+  _emwgpuCreateRenderPassEncoder,
+  _emwgpuCreateRenderPipeline,
+  _emwgpuCreateSampler,
+  _emwgpuCreateSurface,
+  _emwgpuCreateTexture,
+  _emwgpuCreateTextureView,
+  _emwgpuCreateAdapter,
+  _emwgpuImportBuffer,
+  _emwgpuCreateDevice,
+  _emwgpuCreateQueue,
+  _emwgpuCreateShaderModule,
+  _emwgpuOnCompilationInfoCompleted,
+  _emwgpuOnCreateComputePipelineCompleted,
+  _emwgpuOnCreateRenderPipelineCompleted,
+  _emwgpuOnDeviceLostCompleted,
+  _emwgpuOnMapAsyncCompleted,
+  _emwgpuOnPopErrorScopeCompleted,
+  _emwgpuOnRequestAdapterCompleted,
+  _emwgpuOnRequestDeviceCompleted,
+  _emwgpuOnWorkDoneCompleted,
+  _emwgpuOnUncapturedError,
   _fileno,
   _emscripten_builtin_memalign,
+  _memalign,
   _setThrew,
   __emscripten_stack_restore,
   __emscripten_stack_alloc,
@@ -9521,6 +11100,7 @@ var _main,
   dynCall_viiiiii,
   dynCall_iiiii,
   dynCall_iiiiifi,
+  dynCall_viff,
   dynCall_viiiii,
   dynCall_viffff,
   dynCall_vifii,
@@ -9547,12 +11127,12 @@ var _main,
   dynCall_viiiiiii,
   dynCall_viiiiiiiiiii,
   dynCall_iiiiiidiiff,
+  dynCall_viji,
   dynCall_viiiiiiii,
   dynCall_vffff,
   dynCall_vf,
   dynCall_vff,
   dynCall_vfi,
-  dynCall_viff,
   dynCall_vifff,
   dynCall_vfff,
   dynCall_viiiiiiiiii,
@@ -9577,6 +11157,8 @@ function assignWasmExports(wasmExports) {
   _main = Module['_main'] = wasmExports['__main_argc_argv'];
   _free = wasmExports['free'];
   _OnJSSaveDataImported = Module['_OnJSSaveDataImported'] = wasmExports['OnJSSaveDataImported'];
+  _OnJSHdrParams = Module['_OnJSHdrParams'] = wasmExports['OnJSHdrParams'];
+  _GetJSHdrParam = Module['_GetJSHdrParam'] = wasmExports['GetJSHdrParam'];
   _malloc = wasmExports['malloc'];
   _OnJSGamepadConnected = Module['_OnJSGamepadConnected'] = wasmExports['OnJSGamepadConnected'];
   _OnJSGamepadDisconnected = Module['_OnJSGamepadDisconnected'] = wasmExports['OnJSGamepadDisconnected'];
@@ -9595,8 +11177,41 @@ function assignWasmExports(wasmExports) {
   _GetGameWidth = Module['_GetGameWidth'] = wasmExports['GetGameWidth'];
   _GetGameHeight = Module['_GetGameHeight'] = wasmExports['GetGameHeight'];
   _OnJSFullscreenChange = Module['_OnJSFullscreenChange'] = wasmExports['OnJSFullscreenChange'];
+  _emwgpuCreateBindGroup = wasmExports['emwgpuCreateBindGroup'];
+  _emwgpuCreateBindGroupLayout = wasmExports['emwgpuCreateBindGroupLayout'];
+  _emwgpuCreateCommandBuffer = wasmExports['emwgpuCreateCommandBuffer'];
+  _emwgpuCreateCommandEncoder = wasmExports['emwgpuCreateCommandEncoder'];
+  _emwgpuCreateComputePassEncoder = wasmExports['emwgpuCreateComputePassEncoder'];
+  _emwgpuCreateComputePipeline = wasmExports['emwgpuCreateComputePipeline'];
+  _emwgpuCreateExternalTexture = wasmExports['emwgpuCreateExternalTexture'];
+  _emwgpuCreatePipelineLayout = wasmExports['emwgpuCreatePipelineLayout'];
+  _emwgpuCreateQuerySet = wasmExports['emwgpuCreateQuerySet'];
+  _emwgpuCreateRenderBundle = wasmExports['emwgpuCreateRenderBundle'];
+  _emwgpuCreateRenderBundleEncoder = wasmExports['emwgpuCreateRenderBundleEncoder'];
+  _emwgpuCreateRenderPassEncoder = wasmExports['emwgpuCreateRenderPassEncoder'];
+  _emwgpuCreateRenderPipeline = wasmExports['emwgpuCreateRenderPipeline'];
+  _emwgpuCreateSampler = wasmExports['emwgpuCreateSampler'];
+  _emwgpuCreateSurface = wasmExports['emwgpuCreateSurface'];
+  _emwgpuCreateTexture = wasmExports['emwgpuCreateTexture'];
+  _emwgpuCreateTextureView = wasmExports['emwgpuCreateTextureView'];
+  _emwgpuCreateAdapter = wasmExports['emwgpuCreateAdapter'];
+  _emwgpuImportBuffer = wasmExports['emwgpuImportBuffer'];
+  _emwgpuCreateDevice = wasmExports['emwgpuCreateDevice'];
+  _emwgpuCreateQueue = wasmExports['emwgpuCreateQueue'];
+  _emwgpuCreateShaderModule = wasmExports['emwgpuCreateShaderModule'];
+  _emwgpuOnCompilationInfoCompleted = wasmExports['emwgpuOnCompilationInfoCompleted'];
+  _emwgpuOnCreateComputePipelineCompleted = wasmExports['emwgpuOnCreateComputePipelineCompleted'];
+  _emwgpuOnCreateRenderPipelineCompleted = wasmExports['emwgpuOnCreateRenderPipelineCompleted'];
+  _emwgpuOnDeviceLostCompleted = wasmExports['emwgpuOnDeviceLostCompleted'];
+  _emwgpuOnMapAsyncCompleted = wasmExports['emwgpuOnMapAsyncCompleted'];
+  _emwgpuOnPopErrorScopeCompleted = wasmExports['emwgpuOnPopErrorScopeCompleted'];
+  _emwgpuOnRequestAdapterCompleted = wasmExports['emwgpuOnRequestAdapterCompleted'];
+  _emwgpuOnRequestDeviceCompleted = wasmExports['emwgpuOnRequestDeviceCompleted'];
+  _emwgpuOnWorkDoneCompleted = wasmExports['emwgpuOnWorkDoneCompleted'];
+  _emwgpuOnUncapturedError = wasmExports['emwgpuOnUncapturedError'];
   _fileno = wasmExports['fileno'];
   _emscripten_builtin_memalign = wasmExports['emscripten_builtin_memalign'];
+  _memalign = wasmExports['memalign'];
   _setThrew = wasmExports['setThrew'];
   __emscripten_stack_restore = wasmExports['_emscripten_stack_restore'];
   __emscripten_stack_alloc = wasmExports['_emscripten_stack_alloc'];
@@ -9617,6 +11232,7 @@ function assignWasmExports(wasmExports) {
   dynCall_viiiiii = dynCalls['viiiiii'] = wasmExports['dynCall_viiiiii'];
   dynCall_iiiii = dynCalls['iiiii'] = wasmExports['dynCall_iiiii'];
   dynCall_iiiiifi = dynCalls['iiiiifi'] = wasmExports['dynCall_iiiiifi'];
+  dynCall_viff = dynCalls['viff'] = wasmExports['dynCall_viff'];
   dynCall_viiiii = dynCalls['viiiii'] = wasmExports['dynCall_viiiii'];
   dynCall_viffff = dynCalls['viffff'] = wasmExports['dynCall_viffff'];
   dynCall_vifii = dynCalls['vifii'] = wasmExports['dynCall_vifii'];
@@ -9643,12 +11259,12 @@ function assignWasmExports(wasmExports) {
   dynCall_viiiiiii = dynCalls['viiiiiii'] = wasmExports['dynCall_viiiiiii'];
   dynCall_viiiiiiiiiii = dynCalls['viiiiiiiiiii'] = wasmExports['dynCall_viiiiiiiiiii'];
   dynCall_iiiiiidiiff = dynCalls['iiiiiidiiff'] = wasmExports['dynCall_iiiiiidiiff'];
+  dynCall_viji = dynCalls['viji'] = wasmExports['dynCall_viji'];
   dynCall_viiiiiiii = dynCalls['viiiiiiii'] = wasmExports['dynCall_viiiiiiii'];
   dynCall_vffff = dynCalls['vffff'] = wasmExports['dynCall_vffff'];
   dynCall_vf = dynCalls['vf'] = wasmExports['dynCall_vf'];
   dynCall_vff = dynCalls['vff'] = wasmExports['dynCall_vff'];
   dynCall_vfi = dynCalls['vfi'] = wasmExports['dynCall_vfi'];
-  dynCall_viff = dynCalls['viff'] = wasmExports['dynCall_viff'];
   dynCall_vifff = dynCalls['vifff'] = wasmExports['dynCall_vifff'];
   dynCall_vfff = dynCalls['vfff'] = wasmExports['dynCall_vfff'];
   dynCall_viiiiiiiiii = dynCalls['viiiiiiiiii'] = wasmExports['dynCall_viiiiiiiiii'];
@@ -9670,6 +11286,8 @@ function assignWasmExports(wasmExports) {
 var wasmImports = {
   /** @export */
   __assert_fail: ___assert_fail,
+  /** @export */
+  __asyncjs__openclaw_probe_webgpu,
   /** @export */
   __cxa_throw: ___cxa_throw,
   /** @export */
@@ -10395,6 +12013,22 @@ var wasmImports = {
   /** @export */
   emscripten_wget_data: _emscripten_wget_data,
   /** @export */
+  emwgpuAdapterRequestDevice: _emwgpuAdapterRequestDevice,
+  /** @export */
+  emwgpuDelete: _emwgpuDelete,
+  /** @export */
+  emwgpuDeviceCreateBuffer: _emwgpuDeviceCreateBuffer,
+  /** @export */
+  emwgpuDeviceCreateShaderModule: _emwgpuDeviceCreateShaderModule,
+  /** @export */
+  emwgpuDeviceDestroy: _emwgpuDeviceDestroy,
+  /** @export */
+  emwgpuDevicePopErrorScope: _emwgpuDevicePopErrorScope,
+  /** @export */
+  emwgpuGetPreferredFormat: _emwgpuGetPreferredFormat,
+  /** @export */
+  emwgpuInstanceRequestAdapter: _emwgpuInstanceRequestAdapter,
+  /** @export */
   environ_get: _environ_get,
   /** @export */
   environ_sizes_get: _environ_sizes_get,
@@ -10515,6 +12149,8 @@ var wasmImports = {
   /** @export */
   js_GetVideoState,
   /** @export */
+  js_HdrQueryNumber,
+  /** @export */
   js_LoadVideo,
   /** @export */
   js_PauseVideo,
@@ -10523,7 +12159,55 @@ var wasmImports = {
   /** @export */
   js_StopVideo,
   /** @export */
-  random_get: _random_get
+  random_get: _random_get,
+  /** @export */
+  wgpuCommandEncoderBeginRenderPass: _wgpuCommandEncoderBeginRenderPass,
+  /** @export */
+  wgpuCommandEncoderFinish: _wgpuCommandEncoderFinish,
+  /** @export */
+  wgpuDeviceCreateBindGroup: _wgpuDeviceCreateBindGroup,
+  /** @export */
+  wgpuDeviceCreateBindGroupLayout: _wgpuDeviceCreateBindGroupLayout,
+  /** @export */
+  wgpuDeviceCreateCommandEncoder: _wgpuDeviceCreateCommandEncoder,
+  /** @export */
+  wgpuDeviceCreatePipelineLayout: _wgpuDeviceCreatePipelineLayout,
+  /** @export */
+  wgpuDeviceCreateRenderPipeline: _wgpuDeviceCreateRenderPipeline,
+  /** @export */
+  wgpuDeviceCreateSampler: _wgpuDeviceCreateSampler,
+  /** @export */
+  wgpuDeviceCreateTexture: _wgpuDeviceCreateTexture,
+  /** @export */
+  wgpuDevicePushErrorScope: _wgpuDevicePushErrorScope,
+  /** @export */
+  wgpuInstanceCreateSurface: _wgpuInstanceCreateSurface,
+  /** @export */
+  wgpuQueueSubmit: _wgpuQueueSubmit,
+  /** @export */
+  wgpuQueueWriteBuffer: _wgpuQueueWriteBuffer,
+  /** @export */
+  wgpuQueueWriteTexture: _wgpuQueueWriteTexture,
+  /** @export */
+  wgpuRenderPassEncoderDraw: _wgpuRenderPassEncoderDraw,
+  /** @export */
+  wgpuRenderPassEncoderEnd: _wgpuRenderPassEncoderEnd,
+  /** @export */
+  wgpuRenderPassEncoderSetBindGroup: _wgpuRenderPassEncoderSetBindGroup,
+  /** @export */
+  wgpuRenderPassEncoderSetPipeline: _wgpuRenderPassEncoderSetPipeline,
+  /** @export */
+  wgpuRenderPassEncoderSetScissorRect: _wgpuRenderPassEncoderSetScissorRect,
+  /** @export */
+  wgpuRenderPassEncoderSetVertexBuffer: _wgpuRenderPassEncoderSetVertexBuffer,
+  /** @export */
+  wgpuSurfaceConfigure: _wgpuSurfaceConfigure,
+  /** @export */
+  wgpuSurfaceGetCurrentTexture: _wgpuSurfaceGetCurrentTexture,
+  /** @export */
+  wgpuSurfaceUnconfigure: _wgpuSurfaceUnconfigure,
+  /** @export */
+  wgpuTextureCreateView: _wgpuTextureCreateView
 };
 
 function invoke_ji(index,a1) {
