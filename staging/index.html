@@ -1676,8 +1676,8 @@
          stays INLINE in <head> because it must patch Storage.prototype before
          any other script (incl. the save glue baked into openclaw.js) runs. -->
     <script>
-      // Opt-in live HDR controls for the WebGPU backend (?hdrui).
-      if (new URLSearchParams(location.search).has('hdrui')) {
+      // Live HDR controls for the WebGPU backend. Shown by default; ?hdrui=0 hides them.
+      if (new URLSearchParams(location.search).get('hdrui') !== '0') {
         addEventListener('load', function () { import('./hdr-controls-init.js'); });
       }
     </script>
