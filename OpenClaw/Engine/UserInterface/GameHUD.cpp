@@ -89,6 +89,8 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
     Point scale = g_pApp->GetScale();
     int cameraWidth = m_pCamera->GetWidth();
 
+    m_pRenderer->SetDrawClass(1);  // HUD: no glow on or around it
+
     if (IsElementVisible("score"))
     {
         // Render score numbers
@@ -176,6 +178,8 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
         renderRect.y = pos.y;
         m_pRenderer->Copy(m_pBossBarTexture, NULL, RBRectFrom(renderRect), RBFlip::None);
     }
+
+    m_pRenderer->SetDrawClass(0);
 }
 
 void ScreenElementHUD::VOnUpdate(uint32 msDiff)

@@ -23,6 +23,8 @@ target_sources(openclaw PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Backend/SdlRenderBackend.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Backend/WebGPURenderBackend.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Backend/WebGPURenderBackend.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Backend/WebGPUBloom.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Backend/WebGPUBloom.cpp
 )
 
 # Generic graphics module (cross-platform interface)

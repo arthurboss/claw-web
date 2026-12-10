@@ -69,6 +69,8 @@ void SDL2HUDSceneNode::VRender(Scene* pScene)
     };
 
     RenderBackend* renderer = pScene->GetRenderer();
+    renderer->SetDrawClass(1);  // HUD: no glow on or around it
     renderer->Copy(actorImage->GetTexture(), NULL, RBRectFrom(renderRect),
         hrc->IsMirrored() ? RBFlip::Horizontal : RBFlip::None);
+    renderer->SetDrawClass(0);
 }

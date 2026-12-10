@@ -1649,7 +1649,11 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
     renderRect.w = (int)(pCurrImage->GetWidth() * g_MenuScale.x);
     renderRect.h = (int)(pCurrImage->GetHeight() * g_MenuScale.y);
 
+    // Text and button labels are lettering: the renderer caps their HDR brightness.
+    const bool isLabel = (m_Type == MenuItemType_Text || m_Type == MenuItemType_Button);
+    if (isLabel) m_pRenderer->SetTextDraw(true);
     m_pRenderer->Copy(pCurrImage->GetTexture(), NULL, RBRectFrom(renderRect), RBFlip::None);
+    if (isLabel) m_pRenderer->SetTextDraw(false);
 }
 
 bool ScreenElementMenuItem::TryHandleKey(SDL_Keycode key)
