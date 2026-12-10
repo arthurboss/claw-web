@@ -94,7 +94,7 @@ struct FragOut {
 @fragment
 fn fs_main(vin: VertexOut) -> FragOut {
   let c = textureSampleLevel(srcTex, srcSampler, vin.uv, 0.0) * vin.color;
-  return FragOut(c, vec4f(1.0, 1.0, 1.0, c.a));
+  return FragOut(c, vec4f(1.0, 0.0, 0.0, c.a));
 }
 
 @fragment
@@ -260,6 +260,7 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   var near = 0.0;
   var litNarrow = 0.0;
   var litWide = 0.0;
+  var litFire = 0.0;
   var radii = array<f32, 5>(1.0, 2.0, 3.0, 4.0, 6.0);
   var nWgt = array<f32, 5>(1.0, 0.6, 0.25, 0.0, 0.0);
   var wWgt = array<f32, 5>(0.0, 1.0, 0.0, 0.6, 0.25);
@@ -267,6 +268,7 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
     var rmin = 1.0;
     var lnN = 0.0;
     var lnW = 0.0;
+    var lnF = 0.0;
     for (var k = 0; k < 8; k = k + 1) {
       let ang = 0.7853982 * f32(k);
       let o = vec2f(cos(ang), sin(ang)) * radii[ring] * px;
@@ -275,10 +277,14 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
       rmin = min(rmin, min(sm.r + wideS, 1.0));
       lnN = max(lnN, sm.g - wideS);
       lnW = max(lnW, wideS);
+      lnF = max(lnF, wideS - min(wideS, 1.0 - sm.r));
     }
     near = max(near, (1.0 - rmin) * wWgt[ring]);
     litNarrow = max(litNarrow, lnN * nWgt[ring]);
     litWide = max(litWide, lnW * wWgt[ring]);
+    if (wWgt[ring] > 0.0) {
+      litFire = max(litFire, lnF);
+    }
   }
   let litNear = max(litNarrow, litWide);
   let mnear = min(m, 1.0 - near);
@@ -314,8 +320,8 @@ fn fs_blit(bin: BlitOut) -> @location(0) vec4f {
   // is only for fire, magic and menu text.
   let narrowAmt = max(glowW, litNarrow);
   let treasure = narrowAmt / max(narrowAmt + max(wideW, litWide), 1e-4);
-  var glowScale = lit * mix(mix(0.8, 3.5, worthy), 0.095, treasure) * (1.0 - charNear * (1.0 - magicW)) *
-                  mix(1.0, 4.0, wideW - magicW) * mix(1.0, 2.25, magicW);
+  var glowScale = lit * mix(mix(0.8, 3.5, worthy), 1.0, treasure) * (1.0 - charNear * (1.0 - magicW)) *
+                  mix(1.0, 4.0, max(wideW - magicW, litFire)) * mix(1.0, 2.25, magicW);
   lin = max(lin + glow * hdr.bloom * (1.0 + 1.5 * gwarm) * glowMask * glowScale, vec3f(0.0));
 
   // Triangular-PDF dither of one 8-bit step after the sRGB encode: hides banding in the boosted
