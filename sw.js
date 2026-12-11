@@ -7,7 +7,7 @@
 // share the origin's Cache Storage, and a version bump in one environment
 // would run activate -> caches.keys() -> delete the OTHER environment's cache.
 // registration.scope is the source of truth; fall back to the SW's own path.
-const CACHE_VERSION = "v15";
+const CACHE_VERSION = "v37";
 const SCOPE_PATH = (function () {
   try {
     return new URL(self.registration.scope).pathname;
@@ -44,6 +44,8 @@ const SHELL_ASSETS = [
   "./keyboard-capture.js",
   "./sw-register.js",
   "./env-marker.js",
+  "./hdr-controls.js",
+  "./hdr-controls-init.js",
   "./site.webmanifest",
   "./android-chrome-192x192.png",
   "./android-chrome-512x512.png",
