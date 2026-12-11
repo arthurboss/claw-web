@@ -48,7 +48,8 @@ waitForBackend().then((m) => {
       }
     } catch (e) { /* ignore corrupt saved value */ }
   }
-  const defaults = { strength: 2.0, threshold: 0.05, saturation: 1.15, enabled: true, bloom: 0.08, text: 1.3 };
+  // No 'enabled' here: reset restores the tuning and leaves HDR on or off as the user set it.
+  const defaults = { strength: 2.0, threshold: 0.05, saturation: 1.15, bloom: 0.08, text: 1.3 };
   const ui = createHdrControls(document.getElementById('gameContainer') || document.body, params, push, defaults);
   ui.setStatus('WebGPU HDR: boost + glow');
 

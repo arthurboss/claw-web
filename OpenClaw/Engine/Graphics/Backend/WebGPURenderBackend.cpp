@@ -484,7 +484,7 @@ struct WebGPUBackendState {
     float hdrStrength = 2.0f;
     float hdrThreshold = 0.05f;
     float hdrSaturation = 1.15f;
-    bool hdrEnabled = true;
+    bool hdrEnabled = false;  // opt-in from the HDR panel
     bool textDraw = false;  // set by SetTextDraw, copied into each queued op
     int drawClass = 0;      // set by SetDrawClass: 0 normal, 1 no glow, 2 fire/lights, 3 glows, 4 magic
     float bloomIntensity = 0.08f;
