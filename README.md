@@ -11,6 +11,17 @@
 - Supports wide, ultra, and super widescreen resolutions
 - Supports gamepad with vibration/rumble
 - Supports save game progress
+- HDR rendering on WebGPU, with highlights that go brighter than SDR white on HDR displays
+
+## HDR Rendering (WebGPU)
+
+The default renderer is WebGPU. It draws the game as before, then a final pass writes to an extended-range `rgba16float` canvas. Fire, explosions, gold and magic effects are pushed past SDL white and get a soft glow, so they read brighter on HDR displays. Text is only partly boosted so menus stay readable. On SDR displays the extra range is tone-mapped down.
+
+- Needs a Chromium-based browser with WebGPU HDR canvas support and an HDR-capable display to see the effect
+- The source art is 8-bit SDR, so the highlights are an authored enhancement, not native HDR content
+- `?hdr=0` turns the boost off, `?renderer=sdl` switches to the SDL/WebGL2 path, and `?hdrui=0` hides the live tuning sliders (shown by default)
+
+See [HDR rendering](docs/HDR.md) for the pipeline and tuning reference.
 
 ## Disclaimer
 

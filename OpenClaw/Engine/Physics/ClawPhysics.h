@@ -1,3 +1,4 @@
+#include "../Graphics/Backend/RenderBackend.h"
 #ifndef __CLAWPHYSICS_H__
 #define __CLAWPHYSICS_H__
 
@@ -38,7 +39,7 @@ public:
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) override;
 
     // Debugging
-    virtual void VRenderDiagnostics(SDL_Renderer* pRenderer, shared_ptr<CameraNode> pCamera) override;
+    virtual void VRenderDiagnostics(RenderBackend* pRenderer, shared_ptr<CameraNode> pCamera) override;
 
     // Physics world modifiers
     virtual void VCreateTrigger(WeakActorPtr pActor, const Point& pos, Point& size, bool isStatic) override;
@@ -174,7 +175,7 @@ public:
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) override { }
 
     // Debugging
-    virtual void VRenderDiagnostics(SDL_Renderer* pRenderer, shared_ptr<CameraNode> pCamera) override { }
+    virtual void VRenderDiagnostics(RenderBackend* pRenderer, shared_ptr<CameraNode> pCamera) override { }
 
     // Physics world modifiers
     virtual void VCreateTrigger(WeakActorPtr pActor, const Point& pos, Point& size, bool isStatic) override { }

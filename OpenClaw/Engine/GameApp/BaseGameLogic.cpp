@@ -237,11 +237,10 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
         g_pApp->OnEvent(evt);
     }
 
-    SDL_Renderer* pRenderer = g_pApp->GetRenderer();
+    RenderBackend* pRenderer = g_pApp->GetRenderer();
 
     // Clear screen with black (for widescreen letterboxing)
-    SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, 255);
-    SDL_RenderClear(pRenderer);
+    pRenderer->Clear(RBColor{ 0, 0, 0, 255 });
 
     Point windowSize = g_pApp->GetWindowSize();
     const double DESIGN_HEIGHT = 480.0;
@@ -281,7 +280,8 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
 
     // Render background
     SDL_Rect backgroundSrc = { 0, 0, bgWidth, bgHeight };
-    SDL_RenderCopy(pRenderer, pBackground->GetTexture(), &backgroundSrc, &backgroundDst);
+    RBRect backgroundSrcRB = RBRectFrom(backgroundSrc);
+    pRenderer->Copy(pBackground->GetTexture(), &backgroundSrcRB, RBRectFrom(backgroundDst), RBFlip::None);
 
     // Progress bar (centered within the 4:3 content area)
     int progressFullLength = (int)(640.0 * uniformScale / 2);
@@ -293,18 +293,18 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
     SDL_Rect totalProgressBarRect = { progressX, progressY, progressFullLength, progressHeight };
     SDL_Rect remainingProgressBarRect = { progressX, progressY, progressCurrLength, progressHeight };
 
-    SDL_Texture* pTotalProgressBar = Util::CreateSDLTextureRect(
+    RBTexture pTotalProgressBar = Util::CreateSDLTextureRect(
         progressFullLength, progressHeight, COLOR_BLACK, pRenderer);
-    SDL_Texture* pRemainingProgressBar = Util::CreateSDLTextureRect(
+    RBTexture pRemainingProgressBar = Util::CreateSDLTextureRect(
         remainingProgressBarRect.w, remainingProgressBarRect.h, COLOR_RED, pRenderer);
 
-    SDL_RenderCopy(pRenderer, pTotalProgressBar, NULL, &totalProgressBarRect);
-    SDL_RenderCopy(pRenderer, pRemainingProgressBar, NULL, &remainingProgressBarRect);
+    pRenderer->Copy(pTotalProgressBar, NULL, RBRectFrom(totalProgressBarRect), RBFlip::None);
+    pRenderer->Copy(pRemainingProgressBar, NULL, RBRectFrom(remainingProgressBarRect), RBFlip::None);
 
     Util::RenderForcePresent(pRenderer);
 
-    SDL_DestroyTexture(pTotalProgressBar);
-    SDL_DestroyTexture(pRemainingProgressBar);
+    pRenderer->DestroyTexture(pTotalProgressBar);
+    pRenderer->DestroyTexture(pRemainingProgressBar);
 }
 
 bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
@@ -333,7 +333,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     std::string backgroundPath = "/LEVEL" + ToStr(m_pCurrentLevel->m_LeveNumber) + "/SCREENS/LOADING.PCX";
     shared_ptr<Image> pBackgroundImage = PcxResourceLoader::LoadAndReturnImage(backgroundPath.c_str());
     assert(pBackgroundImage != nullptr);
-    assert(pBackgroundImage->GetTexture() != NULL);
+    assert(pBackgroundImage->GetTexture() != 0);
 
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
 
@@ -1108,7 +1108,7 @@ void BaseGameLogic::VChangeState(GameState newState)
     m_GameState = newState;
 }
 
-void BaseGameLogic::VRenderDiagnostics(SDL_Renderer* pRenderer, shared_ptr<CameraNode> pCamera)
+void BaseGameLogic::VRenderDiagnostics(RenderBackend* pRenderer, shared_ptr<CameraNode> pCamera)
 {
     if (m_RenderDiagnostics && m_pPhysics)
     {

@@ -412,7 +412,7 @@ Point g_MenuOffset = Point(0.0, 0.0);  // Horizontal offset for centering menus 
 //
 //-----------------------------------------------------------------------------
 
-ScreenElementMenu::ScreenElementMenu(SDL_Renderer* pRenderer)
+ScreenElementMenu::ScreenElementMenu(RenderBackend* pRenderer)
     :
     m_pRenderer(pRenderer),
     m_bIsVisible(true),
@@ -530,7 +530,7 @@ void ScreenElementMenu::VOnUpdate(uint32 msDiff)
 void ScreenElementMenu::VOnRender(uint32 msDiff)
 {
     // Menu DOES NOT use renderer scaling
-    SDL_RenderSetScale(m_pRenderer, 1.0f, 1.0f);
+    m_pRenderer->SetScale(1.0f, 1.0f);
 
     assert(m_pBackground != nullptr);
     assert(m_pBackground->GetTexture() != NULL);
@@ -552,8 +552,7 @@ void ScreenElementMenu::VOnRender(uint32 msDiff)
     // Only clear screen for main menu (not ingame menu which shows game behind it)
     if (m_MenuType != MenuType_IngameMenu)
     {
-        SDL_SetRenderDrawColor(m_pRenderer, 0, 0, 0, 255);
-        SDL_RenderClear(m_pRenderer);
+        m_pRenderer->Clear(RBColor{ 0, 0, 0, 255 });
 
         // Check if background is widescreen (wider than standard 640px)
         int bgWidth = m_pBackground->GetWidth();
@@ -580,12 +579,12 @@ void ScreenElementMenu::VOnRender(uint32 msDiff)
             destRect.w = (int)(bgWidth * g_MenuScale.x);
             destRect.h = (int)(bgHeight * g_MenuScale.y);
         }
-        SDL_RenderCopy(m_pRenderer, m_pBackground->GetTexture(), NULL, &destRect);
+        m_pRenderer->Copy(m_pBackground->GetTexture(), NULL, RBRectFrom(destRect), RBFlip::None);
     }
     else
     {
         // Ingame menu: render semi-transparent background covering full screen
-        SDL_RenderCopy(m_pRenderer, m_pBackground->GetTexture(), NULL, NULL);
+        m_pRenderer->CopyToFullTarget(m_pBackground->GetTexture());
     }
 
     // Draw Claw character (main menu only, persists across page switches)
@@ -608,7 +607,7 @@ void ScreenElementMenu::VOnRender(uint32 msDiff)
         int clawScreenX = (int)(g_MenuOffset.x + m_ClawX * g_MenuScale.x);
         int clawScreenY = (int)(g_MenuOffset.y + CLAW_DESIGN_Y * g_MenuScale.y);
         SDL_Rect clawDest = { clawScreenX, clawScreenY, clawW, clawH };
-        SDL_RenderCopy(m_pRenderer, pClaw->GetTexture(), NULL, &clawDest);
+        m_pRenderer->Copy(pClaw->GetTexture(), NULL, RBRectFrom(clawDest), RBFlip::None);
     }
 
     assert(m_pActiveMenuPage);
@@ -616,7 +615,7 @@ void ScreenElementMenu::VOnRender(uint32 msDiff)
 
     // Restore scale
     Point scale = Point(g_pApp->GetGameConfig()->scale, g_pApp->GetGameConfig()->scale);
-    SDL_RenderSetScale(m_pRenderer, (float)scale.x, (float)scale.y);
+    m_pRenderer->SetScale((float)scale.x, (float)scale.y);
 }
 
 bool ScreenElementMenu::VOnEvent(SDL_Event& evt)
@@ -716,7 +715,7 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
     if (backgroundImagePath == "IngameMenuBackground")
     {
         Point windowSize = g_pApp->GetWindowSize();
-        m_pBackground = shared_ptr<Image>(new Image(Util::CreateSDLTextureRect(
+        m_pBackground = shared_ptr<Image>(new Image(m_pRenderer, Util::CreateSDLTextureRect(
             (int)windowSize.x, (int)windowSize.y, COLOR_BLACK, m_pRenderer, 127)));
     }
     else
@@ -894,7 +893,7 @@ void ScreenElementMenu::IngameMenuEndGameDelegate(IEventDataPtr pEventData)
 //
 //-----------------------------------------------------------------------------
 
-ScreenElementMenuPage::ScreenElementMenuPage(SDL_Renderer* pRenderer)
+ScreenElementMenuPage::ScreenElementMenuPage(RenderBackend* pRenderer)
     :
     m_pBackground(NULL),
     m_pRenderer(pRenderer),
@@ -952,7 +951,8 @@ void ScreenElementMenuPage::VOnRender(uint32 msDiff)
         destRect.y = (int)g_MenuOffset.y;
         destRect.w = (int)(m_pBackground->GetWidth() * g_MenuScale.x);
         destRect.h = (int)(m_pBackground->GetHeight() * g_MenuScale.y);
-        SDL_RenderCopy(m_pRenderer, m_pBackground->GetTexture(), &backgroundRect, &destRect);
+        RBRect backgroundSrc = RBRectFrom(backgroundRect);
+        m_pRenderer->Copy(m_pBackground->GetTexture(), &backgroundSrc, RBRectFrom(destRect), RBFlip::None);
     }
 
     for (shared_ptr<ScreenElementMenuItem> pMenuItem : m_MenuItems)
@@ -983,8 +983,8 @@ void ScreenElementMenuPage::VOnRender(uint32 msDiff)
         SDL_Rect leftCoin  = { screenX - coinW - COIN_GAP, coinY, coinW, coinH };
         SDL_Rect rightCoin = { screenX + screenW + COIN_GAP, coinY, coinW, coinH };
 
-        SDL_RenderCopy(m_pRenderer, pCoin->GetTexture(), NULL, &leftCoin);
-        SDL_RenderCopy(m_pRenderer, pCoin->GetTexture(), NULL, &rightCoin);
+        m_pRenderer->Copy(pCoin->GetTexture(), NULL, RBRectFrom(leftCoin), RBFlip::None);
+        m_pRenderer->Copy(pCoin->GetTexture(), NULL, RBRectFrom(rightCoin), RBFlip::None);
     }
 }
 
@@ -1546,7 +1546,7 @@ shared_ptr<ScreenElementMenuItem> ScreenElementMenuPage::FindMenuItemByName(std:
 //
 //-----------------------------------------------------------------------------
 
-ScreenElementMenuItem::ScreenElementMenuItem(SDL_Renderer* pRenderer)
+ScreenElementMenuItem::ScreenElementMenuItem(RenderBackend* pRenderer)
     :
     m_pRenderer(pRenderer),
     m_State(MenuItemState_None),
@@ -1587,7 +1587,7 @@ static const int SLIDER_TRACK_PIXELS = 200;
 SDL_Rect ScreenElementMenuItem::GetSliderTrackRect()
 {
     int knobW, knobH;
-    SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &knobW, &knobH);
+    m_pRenderer->QuerySize(m_Images[m_State]->GetTexture(), knobW, knobH);
 
     // Track spans the full volume range plus the knob width, with a little vertical
     // padding around the knob so it's comfortable to grab with a pointer.
@@ -1619,7 +1619,7 @@ void ScreenElementMenuItem::SetVolumeFromPointerX(int menuX)
     // Center the knob under the pointer: subtract half the knob width so the
     // grabbed point tracks the cursor rather than the knob's left edge.
     int knobW, knobH;
-    SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &knobW, &knobH);
+    m_pRenderer->QuerySize(m_Images[m_State]->GetTexture(), knobW, knobH);
     int relX = menuX - (int)m_DefaultPosition.x - knobW / 2;
 
     int volume = (relX * 100) / SLIDER_TRACK_PIXELS;
@@ -1649,7 +1649,11 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
     renderRect.w = (int)(pCurrImage->GetWidth() * g_MenuScale.x);
     renderRect.h = (int)(pCurrImage->GetHeight() * g_MenuScale.y);
 
-    SDL_RenderCopy(m_pRenderer, pCurrImage->GetTexture(), NULL, &renderRect);
+    // Text and button labels are lettering: the renderer caps their HDR brightness.
+    const bool isLabel = (m_Type == MenuItemType_Text || m_Type == MenuItemType_Button);
+    if (isLabel) m_pRenderer->SetTextDraw(true);
+    m_pRenderer->Copy(pCurrImage->GetTexture(), NULL, RBRectFrom(renderRect), RBFlip::None);
+    if (isLabel) m_pRenderer->SetTextDraw(false);
 }
 
 bool ScreenElementMenuItem::TryHandleKey(SDL_Keycode key)
@@ -2172,7 +2176,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
 SDL_Rect ScreenElementMenuItem::GetMenuItemRect()
 {
     int itemWidth, itemHeight;
-    SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &itemWidth, &itemHeight);
+    m_pRenderer->QuerySize(m_Images[m_State]->GetTexture(), itemWidth, itemHeight);
 
     SDL_Rect itemRect;
     itemRect.x = (int)m_Position.x;

@@ -28,8 +28,8 @@
 ScreenElementHUD::ScreenElementHUD()
     :
     m_IsVisible(true),
-    m_pPositionTexture(NULL),
-    m_pBossBarTexture(NULL)
+    m_pPositionTexture(0),
+    m_pBossBarTexture(0)
 {
     IEventMgr::Get()->VAddListener(MakeDelegate(this, &ScreenElementHUD::BossHealthChangedDelegate), EventData_Boss_Health_Changed::sk_EventType);
     IEventMgr::Get()->VAddListener(MakeDelegate(this, &ScreenElementHUD::BossFightEndedDelegate), EventData_Boss_Fight_Ended::sk_EventType);
@@ -42,11 +42,11 @@ ScreenElementHUD::~ScreenElementHUD()
 
     m_HUDElementsMap.clear();
 
-    SDL_DestroyTexture(m_pPositionTexture);
-    SDL_DestroyTexture(m_pBossBarTexture);
+    g_pApp->GetRenderer()->DestroyTexture(m_pPositionTexture);
+    g_pApp->GetRenderer()->DestroyTexture(m_pBossBarTexture);
 }
 
-bool ScreenElementHUD::Initialize(SDL_Renderer* pRenderer, shared_ptr<CameraNode> pCamera)
+bool ScreenElementHUD::Initialize(RenderBackend* pRenderer, shared_ptr<CameraNode> pCamera)
 {
     m_pRenderer = pRenderer;
     m_pCamera = pCamera;
@@ -89,13 +89,15 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
     Point scale = g_pApp->GetScale();
     int cameraWidth = m_pCamera->GetWidth();
 
+    m_pRenderer->SetDrawClass(1);  // HUD: no glow on or around it
+
     if (IsElementVisible("score"))
     {
         // Render score numbers
         for (int i = 0; i < SCORE_NUMBERS_COUNT; i++)
         {
             SDL_Rect renderRect = { 40 + i * 13, 5, m_ScoreNumbers[i]->GetWidth(), m_ScoreNumbers[i]->GetHeight() };
-            SDL_RenderCopy(m_pRenderer, m_ScoreNumbers[i]->GetTexture(), NULL, &renderRect);
+            m_pRenderer->Copy(m_ScoreNumbers[i]->GetTexture(), NULL, RBRectFrom(renderRect), RBFlip::None);
         }
     }
 
@@ -109,7 +111,7 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
                 2 + m_HealthNumbers[i]->GetOffsetY(),
                 m_HealthNumbers[i]->GetWidth(), 
                 m_HealthNumbers[i]->GetHeight() };
-            SDL_RenderCopy(m_pRenderer, m_HealthNumbers[i]->GetTexture(), NULL, &renderRect);
+            m_pRenderer->Copy(m_HealthNumbers[i]->GetTexture(), NULL, RBRectFrom(renderRect), RBFlip::None);
         }
     }
 
@@ -123,7 +125,7 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
                 43 + m_AmmoNumbers[i]->GetOffsetY(), 
                 m_AmmoNumbers[i]->GetWidth(), 
                 m_AmmoNumbers[i]->GetHeight() };
-            SDL_RenderCopy(m_pRenderer, m_AmmoNumbers[i]->GetTexture(), NULL, &renderRect);
+            m_pRenderer->Copy(m_AmmoNumbers[i]->GetTexture(), NULL, RBRectFrom(renderRect), RBFlip::None);
         }
     }
 
@@ -137,7 +139,7 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
                 71 + m_LivesNumbers[i]->GetOffsetY(),
                 m_LivesNumbers[i]->GetWidth(), 
                 m_LivesNumbers[i]->GetHeight() };
-            SDL_RenderCopy(m_pRenderer, m_LivesNumbers[i]->GetTexture(), NULL, &renderRect);
+            m_pRenderer->Copy(m_LivesNumbers[i]->GetTexture(), NULL, RBRectFrom(renderRect), RBFlip::None);
         }
     }
 
@@ -147,17 +149,17 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
         for (int i = 0; i < STOPWATCH_NUMBERS_COUNT; i++)
         {
             SDL_Rect renderRect = { 40 + i * 13, 45, m_StopwatchNumbers[i]->GetWidth(), m_StopwatchNumbers[i]->GetHeight() };
-            SDL_RenderCopy(m_pRenderer, m_StopwatchNumbers[i]->GetTexture(), NULL, &renderRect);
+            m_pRenderer->Copy(m_StopwatchNumbers[i]->GetTexture(), NULL, RBRectFrom(renderRect), RBFlip::None);
         }
     }
 
     if (m_pPositionTexture)
     {
         SDL_Rect renderRect;
-        SDL_QueryTexture(m_pPositionTexture, NULL, NULL, &renderRect.w, &renderRect.h);
+        m_pRenderer->QuerySize(m_pPositionTexture, renderRect.w, renderRect.h);
         renderRect.x = (int)(m_pCamera->GetWidth() / scale.x - renderRect.w - 1);
         renderRect.y = (int)(m_pCamera->GetHeight() / scale.y - renderRect.h - 1);
-        SDL_RenderCopy(m_pRenderer, m_pPositionTexture, NULL, &renderRect);
+        m_pRenderer->Copy(m_pPositionTexture, NULL, RBRectFrom(renderRect), RBFlip::None);
     }
 
     if (m_pBossBarTexture)
@@ -171,11 +173,13 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
             ((windowSize.y * 0.8) / windowScale.y) - 3);
 
         SDL_Rect renderRect;
-        SDL_QueryTexture(m_pBossBarTexture, NULL, NULL, &renderRect.w, &renderRect.h);
+        m_pRenderer->QuerySize(m_pBossBarTexture, renderRect.w, renderRect.h);
         renderRect.x = pos.x;
         renderRect.y = pos.y;
-        SDL_RenderCopy(m_pRenderer, m_pBossBarTexture, NULL, &renderRect);
+        m_pRenderer->Copy(m_pBossBarTexture, NULL, RBRectFrom(renderRect), RBFlip::None);
     }
+
+    m_pRenderer->SetDrawClass(0);
 }
 
 void ScreenElementHUD::VOnUpdate(uint32 msDiff)
@@ -257,8 +261,8 @@ void ScreenElementHUD::UpdateCameraPosition()
 {
     if (m_pPositionTexture)
     {
-        SDL_DestroyTexture(m_pPositionTexture);
-        m_pPositionTexture = NULL;
+        m_pRenderer->DestroyTexture(m_pPositionTexture);
+        m_pPositionTexture = 0;
     }
 
     if (!g_pApp->GetGlobalOptions()->showPosition)
@@ -275,7 +279,7 @@ void ScreenElementHUD::UpdateCameraPosition()
         ", Y = " + ToStr((int)cameraCenter.y) + "]";
 
     SDL_Surface* pPositionSurface = TTF_RenderText_Blended(g_pApp->GetConsoleFont(), positionString.c_str(), { 255, 255, 255, 255 });
-    m_pPositionTexture = SDL_CreateTextureFromSurface(m_pRenderer, pPositionSurface);
+    m_pPositionTexture = RBCreateTextureFromSurface(m_pRenderer, pPositionSurface);
     SDL_FreeSurface(pPositionSurface);
 }
 
@@ -309,7 +313,7 @@ void ScreenElementHUD::BossHealthChangedDelegate(IEventDataPtr pEvent)
 
     if (pCastEventData->GetNewHealthLeft() <= 0)
     {
-        SDL_DestroyTexture(m_pBossBarTexture);
+        m_pRenderer->DestroyTexture(m_pBossBarTexture);
         return;
     }
 
@@ -319,7 +323,7 @@ void ScreenElementHUD::BossHealthChangedDelegate(IEventDataPtr pEvent)
 
     if (m_pBossBarTexture)
     {
-        SDL_DestroyTexture(m_pBossBarTexture);
+        m_pRenderer->DestroyTexture(m_pBossBarTexture);
     }
 
     m_pBossBarTexture = Util::CreateSDLTextureRect(length, 7, COLOR_RED, m_pRenderer);
@@ -330,7 +334,7 @@ void ScreenElementHUD::BossFightEndedDelegate(IEventDataPtr pEvent)
     LOG("GOTIT!");
     if (m_pBossBarTexture)
     {
-        SDL_DestroyTexture(m_pBossBarTexture);
-        m_pBossBarTexture = NULL;
+        m_pRenderer->DestroyTexture(m_pBossBarTexture);
+        m_pBossBarTexture = 0;
     }
 }

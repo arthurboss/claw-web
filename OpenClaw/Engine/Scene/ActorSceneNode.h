@@ -19,6 +19,7 @@ public:
     virtual void VRender(Scene* pScene);
 
 protected:
+    int m_DrawClass = -1;  // -1 = not classified yet; 0 normal, 1 character, 2 magic, 3 glows
 };
 
 #endif

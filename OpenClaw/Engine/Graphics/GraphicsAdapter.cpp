@@ -33,7 +33,7 @@ bool GraphicsAdapter::Initialize() {
 
 // Initialize graphics adapter with existing SDL renderer
 #if !USE_WASM_RENDERER
-bool GraphicsAdapter::Initialize(SDL_Renderer* existingRenderer) {
+bool GraphicsAdapter::Initialize(RenderBackend* existingRenderer) {
     LOG("Initializing GraphicsAdapter with existing SDL renderer...");
     
     m_graphicsManager.reset(new GraphicsManager());

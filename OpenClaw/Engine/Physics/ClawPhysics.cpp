@@ -903,7 +903,7 @@ void ClawPhysics::VRemoveActor(uint32_t actorId)
 //    Renders contact points, lines etc. for debugging purposes.
 //        This (should be) configurable.
 //
-void ClawPhysics::VRenderDiagnostics(SDL_Renderer* pRenderer, shared_ptr<CameraNode> pCamera)
+void ClawPhysics::VRenderDiagnostics(RenderBackend* pRenderer, shared_ptr<CameraNode> pCamera)
 {
     if (!g_pApp->GetGameCheats()->showPhysicsDebug)
     {

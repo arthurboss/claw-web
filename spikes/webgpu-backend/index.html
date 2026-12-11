@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>WebGPU backend test</title>
+  <style>
+    html, body { margin: 0; background: #111; color: #ddd; font: 14px system-ui, sans-serif; }
+    p { margin: 8px; }
+    canvas { display: block; width: 640px; height: 480px; }
+  </style>
+</head>
+<body>
+  <p>WebGPURenderBackend test: every operation, rgba16float canvas. Check BACKEND_OK in the log.</p>
+  <canvas id="canvas" width="640" height="480"></canvas>
+  <pre id="log"></pre>
+  <script>
+    // Mirror console output into the DOM so headless runs can read BACKEND_OK / BACKEND_FAIL.
+    (function () {
+      const log = document.getElementById("log");
+      for (const k of ["log", "error", "warn"]) {
+        const orig = console[k].bind(console);
+        console[k] = (...a) => { orig(...a); log.textContent += a.join(" ") + "\n"; };
+      }
+    })();
+  </script>
+  <script src="backend_test.js"></script>
+</body>
+</html>

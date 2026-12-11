@@ -4,21 +4,22 @@
 #include <libwap.h>
 #include <SDL2/SDL.h>
 #include <stdint.h>
+#include "../Graphics/Backend/RenderBackend.h"
 
 class Image
 {
 public:
     Image();
-    Image(SDL_Texture* pSDLTexture);
+    Image(RenderBackend* pBackend, RBTexture pTexture);
     ~Image();
 
-    static SDL_Texture* GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer);
-    static Image* CreateImage(WapPid* pid, SDL_Renderer* renderer);
-    static Image* CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* renderer, bool useColorKey = false, SDL_Color colorKey = { 0, 0, 0, 0 });
-    static Image* CreatePngImage(char* rawBuffer, uint32_t size, SDL_Renderer* renderer);
-    static Image* CreateImageFromColor(SDL_Color color, int w, int h, SDL_Renderer* pRenderer);
+    static RBTexture GetTextureFromPid(WapPid* pid, RenderBackend* renderer);
+    static Image* CreateImage(WapPid* pid, RenderBackend* renderer);
+    static Image* CreatePcxImage(char* rawBuffer, uint32_t size, RenderBackend* renderer, bool useColorKey = false, SDL_Color colorKey = { 0, 0, 0, 0 });
+    static Image* CreatePngImage(char* rawBuffer, uint32_t size, RenderBackend* renderer);
+    static Image* CreateImageFromColor(SDL_Color color, int w, int h, RenderBackend* pRenderer);
 
-    inline SDL_Texture* GetTexture() { return m_pTexture; }
+    inline RBTexture GetTexture() { return m_pTexture; }
     inline int GetWidth() { return m_Width; }
     inline int GetHeight() { return m_Height; }
     inline int GetOffsetX() { return m_OffsetX; }
@@ -29,10 +30,11 @@ public:
     SDL_Rect GetPositonRect(int32_t x, int32_t y);
 
 private:
-    bool Initialize(WapPid* pid, SDL_Renderer* renderer);
-    bool Initialize(SDL_Texture* pTexture);
+    bool Initialize(WapPid* pid, RenderBackend* renderer);
+    bool Initialize(RenderBackend* backend, RBTexture pTexture);
 
-    SDL_Texture* m_pTexture;
+    RenderBackend* m_pBackend;
+    RBTexture m_pTexture;
     int m_Width;
     int m_Height;
     int m_OffsetX;

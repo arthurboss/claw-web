@@ -27,7 +27,7 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
     const TileImageList* pImageList = pRenderComponent->GetTileImageList();
 
     shared_ptr<CameraNode> camera = pScene->GetCamera();
-    SDL_Renderer* renderer = pScene->GetRenderer();
+    RenderBackend* renderer = pScene->GetRenderer();
 
     // Multiple times user variables
     int32 tilePixelWidth = pProperties->tilePixelWidth;
@@ -88,7 +88,7 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
 
             Image* image = (*pImageList)[rowTileIndex * pProperties->tilesOnAxisX + colTileIndex];
 
-            if (image && image->GetTexture() != NULL)
+            if (image && image->GetTexture() != 0)
             {
                 int32_t x = col * tilePixelWidth - parallaxCameraPosX;
                 int32_t y = row * tilePixelHeight - parallaxCameraPosY;
@@ -97,7 +97,7 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
                     tilePixelWidth,
                     tilePixelHeight };
 
-                SDL_RenderCopy(renderer, image->GetTexture(), NULL, &tileRect);
+                renderer->Copy(image->GetTexture(), NULL, RBRectFrom(tileRect), RBFlip::None);
             }
         }
     }

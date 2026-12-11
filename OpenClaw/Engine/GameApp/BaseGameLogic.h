@@ -1,3 +1,4 @@
+#include "../Graphics/Backend/RenderBackend.h"
 #ifndef __BASE_GAME_LOGIC__
 #define __BASE_GAME_LOGIC__
 
@@ -76,7 +77,7 @@ public:
 
     // Render diagnostics
     void ToggleRenderDiagnostics() { m_RenderDiagnostics = !m_RenderDiagnostics; }
-    virtual void VRenderDiagnostics(SDL_Renderer* pRenderer, shared_ptr<CameraNode> pCamera);
+    virtual void VRenderDiagnostics(RenderBackend* pRenderer, shared_ptr<CameraNode> pCamera);
     virtual shared_ptr<IGamePhysics> VGetGamePhysics() { return m_pPhysics; }
 
     void AttachProcess(StrongProcessPtr pProcess) { if (m_pProcessMgr) { m_pProcessMgr->AttachProcess(pProcess); } }

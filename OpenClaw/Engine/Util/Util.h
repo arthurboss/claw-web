@@ -7,6 +7,7 @@
 #include <libwap.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_mixer.h>
+#include "../Graphics/Backend/RenderBackend.h"
 
 struct TileCollisionPrototype;
 struct TileDescription;
@@ -34,11 +35,10 @@ namespace Util
 
     SDL_Surface* CreateRGBSurface(Uint32 flags, int width, int height, int depth);
 
-    SDL_Texture* CreateSDLTextureFromRenderer(int rendererWidth, int rendererHeight, SDL_Renderer* pRenderer);
-    SDL_Texture* CreateSDLTextureRect(int width, int height, SDL_Color color, SDL_Renderer* pRenderer);
-    SDL_Texture* CreateSDLTextureRect(int width, int height, SDL_Color color, SDL_Renderer* pRenderer, uint8_t alpha);
+    RBTexture CreateSDLTextureRect(int width, int height, SDL_Color color, RenderBackend* pRenderer);
+    RBTexture CreateSDLTextureRect(int width, int height, SDL_Color color, RenderBackend* pRenderer, uint8_t alpha);
 
-    void RenderForcePresent(SDL_Renderer* pRenderer);
+    void RenderForcePresent(RenderBackend* pRenderer);
 
     void Sleep(Uint32 ms);
 

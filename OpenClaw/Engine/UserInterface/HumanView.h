@@ -1,3 +1,4 @@
+#include "../Graphics/Backend/RenderBackend.h"
 #ifndef HUMANVIEW_H_
 #define HUMANVIEW_H_
 
@@ -22,7 +23,7 @@ class ScreenElementScoreScreen;
 class HumanView : public IGameView
 {
 public:
-    HumanView(SDL_Renderer* renderer);
+    HumanView(RenderBackend* renderer);
     virtual ~HumanView();
 
     // Interface
@@ -202,7 +203,7 @@ public:
     void Activate() { m_bIsActive = true; }
     bool IsDone() { return m_bIsDone; }
 
-    void Render(SDL_Renderer* pRenderer, SDL_Texture* pFragmentTexture, Point& lineOffset, bool asRow);
+    void Render(RenderBackend* pRenderer, RBTexture pFragmentTexture, Point& lineOffset, bool asRow);
 
 private:
     int m_Length;
@@ -247,7 +248,7 @@ private:
     int m_CurrentTime;
 
     Point m_FragmentSize;
-    SDL_Texture* m_pFadingTexture;
+    RBTexture m_pFadingTexture;
     std::vector<shared_ptr<FadingLine>> m_Lines;
 };
 

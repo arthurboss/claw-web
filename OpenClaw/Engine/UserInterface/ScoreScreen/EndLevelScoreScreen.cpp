@@ -328,7 +328,7 @@ const EventType EventData_ScoreScreen_Finished_Intro::sk_EventType(0xb71eff5b);
 //
 //=================================================================================================
 
-ScreenElementScoreScreen::ScreenElementScoreScreen(SDL_Renderer* pRenderer)
+ScreenElementScoreScreen::ScreenElementScoreScreen(RenderBackend* pRenderer)
     :
     Scene(pRenderer),
     m_pBackground(nullptr),
@@ -382,8 +382,7 @@ void ScreenElementScoreScreen::VOnRender(uint32 msDiff)
     g_pApp->SetScale(g_ScreenScale);
 
     // Clear the entire screen with black (for widescreen letterboxing)
-    SDL_SetRenderDrawColor(m_pRenderer, 0, 0, 0, 255);
-    SDL_RenderClear(m_pRenderer);
+    m_pRenderer->Clear(RBColor{ 0, 0, 0, 255 });
 
     // Render background centered at 4:3
     SDL_Rect backgroundSrc = { 0, 0, m_pBackground->GetWidth(), m_pBackground->GetHeight() };
@@ -393,7 +392,8 @@ void ScreenElementScoreScreen::VOnRender(uint32 msDiff)
         (int)(DESIGN_WIDTH * uniformScale),
         (int)(DESIGN_HEIGHT * uniformScale)
     };
-    SDL_RenderCopy(m_pRenderer, m_pBackground->GetTexture(), &backgroundSrc, &backgroundDst);
+    RBRect backgroundSrcRB = RBRectFrom(backgroundSrc);
+    m_pRenderer->Copy(m_pBackground->GetTexture(), &backgroundSrcRB, RBRectFrom(backgroundDst), RBFlip::None);
 
     // Set viewport to center the 4:3 content area for scene rendering
     SDL_Rect viewport = {
@@ -402,12 +402,13 @@ void ScreenElementScoreScreen::VOnRender(uint32 msDiff)
         (int)(DESIGN_WIDTH * uniformScale),
         (int)(DESIGN_HEIGHT * uniformScale)
     };
-    SDL_RenderSetViewport(m_pRenderer, &viewport);
+    RBRect viewportRB = RBRectFrom(viewport);
+    m_pRenderer->SetViewport(&viewportRB);
 
     Scene::OnRender();
 
     // Reset viewport to full window
-    SDL_RenderSetViewport(m_pRenderer, NULL);
+    m_pRenderer->SetViewport(NULL);
 }
 
 bool ScreenElementScoreScreen::VOnEvent(SDL_Event& evt)

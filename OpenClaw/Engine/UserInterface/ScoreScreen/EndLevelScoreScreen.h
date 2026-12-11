@@ -1,3 +1,4 @@
+#include "../../Graphics/Backend/RenderBackend.h"
 #ifndef __END_LEVEL_SCORE_SCREEN_H__
 #define __END_LEVEL_SCORE_SCREEN_H__
 
@@ -24,7 +25,7 @@ enum ScoreScreenState
 class ScreenElementScoreScreen : public IScreenElement, public Scene
 {
 public:
-    ScreenElementScoreScreen(SDL_Renderer* pRenderer);
+    ScreenElementScoreScreen(RenderBackend* pRenderer);
     virtual ~ScreenElementScoreScreen();
 
     // IScreenElement implementation
@@ -54,7 +55,7 @@ private:
     
     ScoreScreenState m_State;
 
-    SDL_Renderer* m_pRenderer;
+    RenderBackend* m_pRenderer;
     Point m_OriginalScale;
 
     shared_ptr<Image> m_pBackground;

@@ -22,6 +22,7 @@ public:
     virtual bool VInit(TiXmlElement* data) override;
     virtual TiXmlElement* VGenerateXml() override;
 
+    DamageType GetDamageType() const { return m_DamageType; }
     void OnCollidedWithSolidTile();
     void OnCollidedWithActor(Actor* pActorWhoWasShot);
 

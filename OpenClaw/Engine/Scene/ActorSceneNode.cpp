@@ -3,6 +3,16 @@
 #include "../Actor/Components/RenderComponent.h"
 #include "../Graphics2D/Image.h"
 #include "../GameApp/BaseGameApp.h"
+#include "../GameApp/BaseGameLogic.h"
+#include "../Actor/Actor.h"
+#include "../Actor/Components/ControllableComponent.h"
+#include "../Actor/Components/PowerupSparkleAIComponent.h"
+#include "../Actor/Components/EnemyAI/EnemyAIComponent.h"
+#include "../Actor/Components/AIComponents/ProjectileAIComponent.h"
+#include "../Actor/Components/PickupComponents/PickupComponent.h"
+#include "../Actor/Components/GlitterComponent.h"
+#include <algorithm>
+#include <cctype>
 
 SDL2ActorSceneNode::SDL2ActorSceneNode(const uint32 actorId,
     BaseRenderComponent* pRenderComponent,
@@ -73,12 +83,49 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
         return;
     }
 
-    SDL_SetTextureAlphaMod(actorImage->GetTexture(), arc->GetAlpha());
+    RenderBackend* renderer = pScene->GetRenderer();
+    renderer->SetAlphaMod(actorImage->GetTexture(), arc->GetAlpha());
 
     SDL_Color colorMod = arc->GetColorMod();
-    SDL_SetTextureColorMod(actorImage->GetTexture(), colorMod.r, colorMod.g, colorMod.b);
+    renderer->SetColorMod(actorImage->GetTexture(), colorMod.r, colorMod.g, colorMod.b);
 
-    SDL_Renderer* renderer = pScene->GetRenderer();
-    SDL_RenderCopyEx(renderer, actorImage->GetTexture(), NULL, &renderRect, 0, NULL, 
-        arc->IsMirrored() ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    // Classify once: the WebGPU backend scales glow per class (characters less, magic more).
+    if (m_DrawClass < 0)
+    {
+        m_DrawClass = 0;
+        if (StrongActorPtr pActor = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(m_Properties.GetActorId())))
+        {
+            ProjectileAIComponent* pProjectile = pActor->GetRawComponent<ProjectileAIComponent>();
+            if (pProjectile && pProjectile->GetDamageType() == DamageType_Magic) { m_DrawClass = 4; }
+            else if (pActor->GetRawComponent<PowerupSparkleAIComponent>()) { m_DrawClass = 4; }
+            else if (pActor->GetRawComponent<ControllableComponent>() || pActor->GetRawComponent<EnemyAIComponent>()) { m_DrawClass = 1; }
+            else if (pActor->GetRawComponent<TreasurePickupComponent>() || pActor->GetRawComponent<PowerupPickupComponent>() ||
+                     pActor->GetRawComponent<GlitterComponent>()) { m_DrawClass = 3; }  // narrow glow
+            else
+            {
+                // Fire and light sources are plain decor actors: only their image set name tells them apart.
+                std::string name = pActor->GetName();
+                std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+                // Flames and explosions get the boosted glow. Sparkles and other lights get the normal one: the
+                // glitter drawn over coins and treasure is such a sprite, so boosting it makes gold blaze.
+                static const char* const kFireNames[] = {
+                    "TORCH", "CANDLE", "LANTERN", "LAMP", "FIREPIT", "FIREARCH", "FIREBALL", "FIRE1", "FLAME", "LAVA",
+                    "EXPLOS", "BRAZIER"
+                };
+                static const char* const kLightNames[] = {
+                    "LIGHTFX", "WINDOWLIGHT", "CRYSTALIGHT", "GLOW", "SPARKLE", "GLITTER"
+                };
+                const auto matches = [&name](const char* key) { return name.find(key) != std::string::npos; };
+                if (!matches("SWORD"))
+                {
+                    if (std::any_of(std::begin(kFireNames), std::end(kFireNames), matches)) { m_DrawClass = 2; }
+                    else if (std::any_of(std::begin(kLightNames), std::end(kLightNames), matches)) { m_DrawClass = 3; }
+                }
+            }
+        }
+    }
+    renderer->SetDrawClass(m_DrawClass);
+    renderer->Copy(actorImage->GetTexture(), NULL, RBRectFrom(renderRect),
+        arc->IsMirrored() ? RBFlip::Horizontal : RBFlip::None);
+    renderer->SetDrawClass(0);
 }

@@ -6,7 +6,7 @@
 // Scene Implementation
 //
 
-Scene::Scene(SDL_Renderer* renderer)
+Scene::Scene(RenderBackend* renderer)
 {
     m_pRoot.reset(new RootNode());
     m_pRenderer = renderer;

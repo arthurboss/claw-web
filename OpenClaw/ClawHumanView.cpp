@@ -8,7 +8,7 @@
 // ClawHumanView
 //---------------------------------------------------------------------------------------------------------------------
 
-ClawHumanView::ClawHumanView(SDL_Renderer* renderer)
+ClawHumanView::ClawHumanView(RenderBackend* renderer)
     : HumanView(renderer)
 {
     RegisterAllDelegates();

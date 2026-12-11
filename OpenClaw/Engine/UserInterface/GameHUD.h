@@ -1,3 +1,4 @@
+#include "../Graphics/Backend/RenderBackend.h"
 #ifndef __GAMEHUD_H__
 #define __GAMEHUD_H__
 
@@ -21,7 +22,7 @@ public:
     ScreenElementHUD();
     virtual ~ScreenElementHUD();
     
-    bool Initialize(SDL_Renderer* pRenderer, shared_ptr<CameraNode> pCamera);
+    bool Initialize(RenderBackend* pRenderer, shared_ptr<CameraNode> pCamera);
 
     virtual void VOnLostDevice() override;
     virtual void VOnRender(uint32 msDiff) override;
@@ -59,13 +60,13 @@ private:
     shared_ptr<Image> m_LivesNumbers[LIVES_NUMBERS_COUNT];
     shared_ptr<Image> m_StopwatchNumbers[STOPWATCH_NUMBERS_COUNT];
 
-    SDL_Renderer* m_pRenderer;
+    RenderBackend* m_pRenderer;
     shared_ptr<CameraNode> m_pCamera;
 
     HUDElementsMap m_HUDElementsMap;
 
-    SDL_Texture* m_pPositionTexture;
-    SDL_Texture* m_pBossBarTexture;
+    RBTexture m_pPositionTexture;
+    RBTexture m_pBossBarTexture;
 };
 
 #endif

@@ -40,6 +40,10 @@ add_executable(openclaw "")
 
 add_subdirectory(OpenClaw)
 
+# WebGPU render backend (?renderer=webgpu): emdawnwebgpu supplies webgpu/webgpu.h at compile time
+# and the WebGPU implementation at link time.
+target_compile_options(openclaw PRIVATE --use-port=emdawnwebgpu)
+
 # Linker settings
 list(APPEND TARGET_LIBS
     libwap
@@ -58,7 +62,7 @@ endif (Extern_Config)
 # Only bundle critical assets (ASSETS.ZIP, console, fonts) to minimize initial download
 # EXPORTED_FUNCTIONS includes gamepad bridge callbacks for JavaScript to call via ccall
 # EXPORTED_RUNTIME_METHODS includes ccall for JavaScript to invoke exported C functions
-set_target_properties(openclaw PROPERTIES LINK_FLAGS "-s FETCH -s WASM=1 -s EXPORTED_FUNCTIONS='[_main,_OnJSGamepadConnected,_OnJSGamepadDisconnected,_OnJSGamepadButtonDown,_OnJSGamepadButtonUp,_OnJSGamepadAxis,_OnJSGamepadActivity,_OnJSPointerDown,_OnJSPointerMove,_OnJSPointerUp,_OnJSTouchCapability,_IsMenuVisibleJS,_GetJSGameState,_OnJSResolutionChange,_GetGameWidth,_GetGameHeight,_OnJSFullscreenChange,_OnJSSaveDataImported]' -s EXPORTED_RUNTIME_METHODS='[ccall,cwrap]' --use-port=sdl2 --use-port=sdl2_image:formats=pcx,png,tga --use-port=sdl2_ttf --use-port=sdl2_gfx --use-port=sdl2_mixer -s ASYNCIFY=1 -s TOTAL_MEMORY=268435456 -s FULL_ES3=1 -s USE_WEBGL2=1 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 ${CONFIG_PRELOAD_FILE} --preload-file ../Build_Release/ASSETS.ZIP@ASSETS.ZIP --preload-file ../Build_Release/console02.tga@console02.tga --preload-file ../Build_Release/clacon.ttf@clacon.ttf")
+set_target_properties(openclaw PROPERTIES LINK_FLAGS "-s FETCH -s WASM=1 -s EXPORTED_FUNCTIONS='[_main,_OnJSGamepadConnected,_OnJSGamepadDisconnected,_OnJSGamepadButtonDown,_OnJSGamepadButtonUp,_OnJSGamepadAxis,_OnJSGamepadActivity,_OnJSPointerDown,_OnJSPointerMove,_OnJSPointerUp,_OnJSTouchCapability,_IsMenuVisibleJS,_GetJSGameState,_OnJSResolutionChange,_GetGameWidth,_GetGameHeight,_OnJSFullscreenChange,_OnJSSaveDataImported,_OnJSHdrParams,_GetJSHdrParam]' -s EXPORTED_RUNTIME_METHODS='[ccall,cwrap]' --use-port=sdl2 --use-port=sdl2_image:formats=pcx,png,tga --use-port=sdl2_ttf --use-port=sdl2_gfx --use-port=sdl2_mixer --use-port=emdawnwebgpu -s ASYNCIFY=1 -s TOTAL_MEMORY=268435456 -s FULL_ES3=1 -s USE_WEBGL2=1 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 ${CONFIG_PRELOAD_FILE} --preload-file ../Build_Release/ASSETS.ZIP@ASSETS.ZIP --preload-file ../Build_Release/console02.tga@console02.tga --preload-file ../Build_Release/clacon.ttf@clacon.ttf")
 
 target_link_libraries(openclaw ${TARGET_LIBS})
 
