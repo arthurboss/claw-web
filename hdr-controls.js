@@ -5,6 +5,7 @@
 //   ui.setStatus('ok');
 
 const STYLE_ID = 'hdr-ui-ui-style';
+const OPEN_KEY = 'clawHdrPanelOpen';
 
 const CSS = `
 .hdr-ui-panel {
@@ -13,7 +14,6 @@ const CSS = `
   left: 6px;
   z-index: 2147483000;
   box-sizing: border-box;
-  min-width: 210px;
   padding: 6px 8px;
   border-radius: 4px;
   background: rgba(16, 16, 20, 0.75);
@@ -59,7 +59,9 @@ const CSS = `
   white-space: pre-wrap;
   color: #9fe6c8;
 }
-.hdr-ui-body[hidden] { display: none; }
+.hdr-ui-body { min-width: 194px; }
+.hdr-ui-body[hidden], .hdr-ui-btn[hidden] { display: none; }
+.hdr-ui-panel.hdr-ui-collapsed .hdr-ui-head { margin-bottom: 0; }
 `;
 
 // Pointer, mouse, touch and click events stop at the panel so the game
@@ -113,7 +115,6 @@ export function createHdrControls(parentElement, params, onChange, defaults) {
   const resetBtn = el('button', 'hdr-ui-btn', 'reset');
   resetBtn.type = 'button';
   resetBtn.title = 'Restore default HDR settings';
-  resetBtn.hidden = !defaults;
   head.append(title, resetBtn, collapseBtn);
 
   const body = el('div', 'hdr-ui-body');
@@ -193,12 +194,21 @@ export function createHdrControls(parentElement, params, onChange, defaults) {
     resetBtn.blur();
   });
 
-  // Collapse / expand.
+  // Collapse / expand. Collapsed until the user opens it; the choice is remembered.
+  function setOpen(open) {
+    body.hidden = !open;
+    resetBtn.hidden = !open || !defaults;
+    panel.classList.toggle('hdr-ui-collapsed', !open);
+    collapseBtn.textContent = open ? '-' : '+';
+    collapseBtn.title = open ? 'Collapse' : 'Expand';
+  }
+  let startOpen = false;
+  try { startOpen = localStorage.getItem(OPEN_KEY) === '1'; } catch (e) { /* storage unavailable */ }
+  setOpen(startOpen);
   collapseBtn.addEventListener('click', () => {
-    const collapsed = !body.hidden;
-    body.hidden = collapsed;
-    collapseBtn.textContent = collapsed ? '+' : '-';
-    collapseBtn.title = collapsed ? 'Expand' : 'Collapse';
+    const open = body.hidden;
+    setOpen(open);
+    try { localStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     collapseBtn.blur();
   });
 
